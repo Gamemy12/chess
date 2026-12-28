@@ -146,6 +146,7 @@ h1 {
   border-radius: 6px;
   font-size: 19px;
   font-weight: 700;
+  line-height: 28px; /* גובה קבוע, כדי שהלוח לא יזוז כשהגופן קטן */
 }
 
 #status.check {
@@ -156,6 +157,7 @@ h1 {
 #status.over {
   background: var(--frame);
   color: #f6d98a;
+  font-size: 17px;
 }
 
 /* קו זהב ומסגרת שחורה סביב הלוח. בטלפון הם דקים, כדי שהמשבצות יישארו גדולות לנגיעה */

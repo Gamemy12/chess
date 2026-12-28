@@ -2,7 +2,9 @@
 // human הוא הצבע של השחקן מול המחשב, או null במשחק לשניים.
 
 // נגד המחשב אפשר לבטל רק אם השחקן כבר הזיז משהו. הפתיחה של המחשב לבדה לא נחשבת.
+// אחרי שנגמר הזמן אין ביטול, כי הביטול לא מחזיר זמן.
 export function canUndo(game, human) {
+  if (['time', 'timeDraw'].includes(game.status().reason)) return false;
   return game.moveCount > (human === 'b' ? 1 : 0);
 }
 

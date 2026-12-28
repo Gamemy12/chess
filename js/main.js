@@ -41,6 +41,7 @@ const drawClocks = createClockView(
 const settings = connectSettings(settingsDialog, render);
 
 const drawBoard = createBoard(document.getElementById('board'), async (square) => {
+  checkTime();
   if (isComputerTurn()) return; // אי אפשר להזיז את הכלים של המחשב
   const result = tap(game, selected, square);
   let piece;
@@ -57,6 +58,7 @@ function isComputerTurn() {
 
 // מבצע מהלך של שחקן או של המחשב, ומעביר את התור
 function playMove({ from, to, promotion }) {
+  if (checkTime()) return; // הזמן נגמר רגע לפני המהלך
   const capture = game.legalMoves(from).find((move) => move.to === to)?.capture;
   if (!game.move(from, to, promotion)) throw new Error(`מהלך לא חוקי: ${from}-${to}`);
   if (!muted) play(soundFor(game.status(), capture));
@@ -114,8 +116,21 @@ function runClock() {
 }
 
 document.addEventListener('visibilitychange', runClock);
-// מרעננים כמה פעמים בשנייה, כדי שהספרות יתחלפו בזמן
+// אם נגמר הזמן, מסיים את המשחק ומחזיר true
+function checkTime() {
+  if (!clock?.expired || game.status().over) return false;
+  game.endOnTime(clock.expired);
+  stopComputer();
+  selected = null;
+  promotionDialog.close(); // אולי נגמר הזמן באמצע בחירת כלי
+  if (!muted) play(soundFor(game.status()));
+  render();
+  return true;
+}
+
+// מרעננים כמה פעמים בשנייה, כדי שהספרות יתחלפו בזמן והסוף ייתפס מיד
 setInterval(() => {
+  checkTime();
   if (clock?.running) drawClocks(clock, setup.names, flipped);
 }, 200);
 

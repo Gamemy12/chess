@@ -5,6 +5,8 @@ export class Game {
   #chess;
   #played = []; // { from, to } של כל מהלך שבוצע
 
+  #outOfTime = null; // הצבע שזמנו נגמר
+
   // fen מתאר עמדה בטקסט. בלי fen מתחילים מעמדת הפתיחה.
   constructor(fen) {
     this.#chess = fen ? new Chess(fen) : new Chess();
@@ -68,7 +70,13 @@ export class Game {
     return this.#chess.undo() !== null;
   }
 
-  // reason: playing, checkmate, stalemate, insufficient, threefold, fifty
+  // מסיים את המשחק כי נגמר הזמן ל-color. משחק שכבר נגמר לא משתנה.
+  endOnTime(color) {
+    if (!this.status().over) this.#outOfTime = color;
+  }
+
+  // reason: playing, checkmate, stalemate, insufficient, threefold, fifty,
+  // time (הפסד בזמן) או timeDraw (נגמר הזמן, אבל ליריב נשאר רק מלך).
   // מט נבדק ראשון: מט במהלך ה-50 הוא ניצחון ולא תיקו.
   status() {
     const c = this.#chess;
@@ -78,6 +86,14 @@ export class Game {
     if (c.isInsufficientMaterial()) return end('insufficient');
     if (c.isThreefoldRepetition()) return end('threefold');
     if (c.isDrawByFiftyMoves()) return end('fifty');
+    if (this.#outOfTime) {
+      const winner = this.#outOfTime === 'w' ? 'b' : 'w';
+      return this.#onlyKing(winner) ? end('timeDraw') : end('time', winner);
+    }
     return { over: false, reason: 'playing', winner: null, check: c.isCheck() };
+  }
+
+  #onlyKing(color) {
+    return this.#chess.board().flat().filter((piece) => piece?.color === color).length === 1;
   }
 }
