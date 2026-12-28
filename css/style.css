@@ -42,7 +42,7 @@ h1 {
     0 0 0 var(--frame-width) var(--frame);
 }
 
-@media (min-width: 600px) {
+@media (min-width: 600px) and (min-height: 600px) {
   #board {
     --gold-width: 3px;
     --frame-width: 18px;
