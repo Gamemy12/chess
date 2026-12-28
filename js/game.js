@@ -12,6 +12,18 @@ export class Game {
     this.#chess = fen ? new Chess(fen) : new Chess();
   }
 
+  // משחזר משחק מהטקסט של pgn, מהלך אחר מהלך. מחזיר null אם הטקסט לא תקין.
+  static fromPgn(pgn) {
+    const game = new Game();
+    try {
+      game.#chess.loadPgn(pgn);
+    } catch {
+      return null;
+    }
+    game.#played = game.#chess.history({ verbose: true }).map(({ from, to }) => ({ from, to }));
+    return game;
+  }
+
   // 'w' ללבן, 'b' לשחור
   get turn() {
     return this.#chess.turn();
