@@ -344,6 +344,15 @@ img.w {
   background: #e3b64a;
 }
 
+/* המהלך המומלץ ברמז */
+.square.hint.light {
+  background: #a5cdf2;
+}
+
+.square.hint.dark {
+  background: #5b93c9;
+}
+
 /* סימון מהלכים: עיגול למשבצת ריקה, מסגרת להכאה */
 .square.target::after,
 .square.capture::after {
@@ -390,8 +399,28 @@ dialog h2 {
 .actions {
   display: flex;
   justify-content: center;
-  gap: 8px;
-  margin: 16px;
+  gap: 6px;
+  margin: 16px 8px;
+}
+
+#hint {
+  flex: 0 1 80px;
+  padding: 0;
+}
+
+/* בטלפון, כדי שטקסט הכפתורים יישאר בשורה אחת */
+@media (max-width: 400px) {
+  #hint {
+    flex: none;
+    width: 48px;
+    font-size: 15px;
+  }
+
+  #undo,
+  #new-game {
+    padding: 0;
+    font-size: 15px;
+  }
 }
 
 #undo,
@@ -408,10 +437,11 @@ dialog h2 {
 
   #undo,
   #new-game {
-    padding: 0;
+    font-size: 14px;
   }
 }
 
+#hint:disabled,
 #undo:disabled {
   opacity: 0.5;
 }
@@ -454,6 +484,7 @@ dialog button {
 dialog input:focus-visible,
 .open-settings:focus-visible,
 .toggle-sound:focus-visible,
+#hint:focus-visible,
 #undo:focus-visible,
 #new-game:focus-visible,
 dialog button:focus-visible {

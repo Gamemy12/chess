@@ -5,7 +5,7 @@ import { createClockView } from './clock-view.js';
 import { Computer } from './computer.js';
 import { openDialog } from './dialog.js';
 import { connectHelp } from './help.js';
-import { statusText } from './messages.js';
+import { hintText, statusText } from './messages.js';
 import { saveForOffline } from './offline.js';
 import { askPromotion } from './promotion.js';
 import { connectSettings } from './settings.js';
@@ -19,6 +19,7 @@ const homeScreen = document.getElementById('home');
 const gameScreen = document.getElementById('game');
 const statusLine = document.getElementById('status');
 const resumeButton = document.getElementById('resume');
+const hintButton = document.getElementById('hint');
 const undoButton = document.getElementById('undo');
 const setupDialog = document.getElementById('setup');
 const settingsDialog = document.getElementById('settings');
@@ -38,6 +39,7 @@ let muted = prefs.muted ?? false;
 const computer = new Computer();
 const COMPUTER_DELAY = 600; // גם תשובה מהירה מחכה קצת, כדי שיהיה אפשר לעקוב
 let computerFailed = false;
+let hint = null; // null, 'thinking', 'failed' או המהלך המומלץ { from, to, promotion }
 let computerTurn = null; // מזהה את התור שהמחשב חושב עליו עכשיו. null אם עצרו אותו
 
 const drawClocks = createClockView(
@@ -70,6 +72,7 @@ function isComputerTurn() {
 function playMove({ from, to, promotion }) {
   if (checkTime()) return; // הזמן נגמר רגע לפני המהלך
   const capture = game.legalMoves(from).find((move) => move.to === to)?.capture;
+  clearHint();
   if (!game.move(from, to, promotion)) throw new Error(`מהלך לא חוקי: ${from}-${to}`);
   if (!muted) play(soundFor(game.status(), capture));
   render();
@@ -98,7 +101,35 @@ async function playComputerTurn() {
 // עוצר את המחשב, גם באמצע חשיבה וגם בהשהיה שאחריה
 function stopComputer() {
   computerTurn = null;
+  hint = null;
   computer.cancel();
+}
+
+// הרמז הוא המהלך שהמחשב היה עושה במקום השחקן, תמיד ברמה הקשה
+async function showHint() {
+  if (checkTime() || !canHint() || hint?.from) return; // הרמז כבר על הלוח
+  selected = null;
+  hint = 'thinking';
+  render();
+  try {
+    const move = await computer.think(game.pgn, 'hard');
+    if (!move) return; // בינתיים השחקן זז, ביטל או יצא
+    hint = move;
+  } catch (error) {
+    console.error(error);
+    hint = 'failed';
+  }
+  render();
+}
+
+function canHint() {
+  return setup.human === game.turn && !game.status().over && hint !== 'thinking';
+}
+
+// הרמז נכון רק לעמדה אחת. אם עוד מחפשים אותו, מפסיקים
+function clearHint() {
+  if (hint === 'thinking') computer.cancel();
+  hint = null;
 }
 
 function render() {
@@ -109,10 +140,17 @@ function render() {
   else if (!settings.rotateBoard) flipped = false;
   else if (!status.over) flipped = game.turn === 'b';
   runClock();
-  drawBoard(game, selected, { showMoves: settings.showMoves, flipped });
+  drawBoard(game, selected, {
+    showMoves: settings.showMoves,
+    flipped,
+    hint: hint?.from ? hint : null,
+  });
   statusLine.textContent = computerFailed && !status.over
     ? 'תקלה: המחשב לא הצליח לשחק'
     : statusText(status, game.turn, setup.names, isComputerTurn());
+  if (hint) statusLine.textContent = hintText(hint, hint.from && game.pieceAt(hint.from).type);
+  hintButton.hidden = !setup.human; // בשני שחקנים אין רמזים
+  hintButton.disabled = !canHint();
   undoButton.disabled = !canUndo(game, setup.human);
   statusLine.classList.toggle('check', status.check && !status.over);
   statusLine.classList.toggle('over', status.over);
@@ -204,6 +242,8 @@ for (const button of soundButtons) {
     if (!muted) play('move'); // דוגמה, כדי לשמוע שהצליל חזר
   });
 }
+
+hintButton.addEventListener('click', showHint);
 
 // עובד גם כשהמחשב חושב, וגם אחרי סוף המשחק
 undoButton.addEventListener('click', () => {
