@@ -109,12 +109,22 @@ function render() {
   else if (!status.over) flipped = game.turn === 'b';
   runClock();
   drawBoard(game, selected, { showMoves: settings.showMoves, flipped });
-  statusLine.textContent = computerFailed
+  statusLine.textContent = computerFailed && !status.over
     ? 'תקלה: המחשב לא הצליח לשחק'
     : statusText(status, game.turn, setup.names, isComputerTurn());
   undoButton.disabled = !canUndo(game, setup.human);
   statusLine.classList.toggle('check', status.check && !status.over);
   statusLine.classList.toggle('over', status.over);
+  fitStatus();
+}
+
+// שמות ארוכים: מקטינים את הגופן במקום לחתוך את ההודעה
+function fitStatus() {
+  statusLine.style.fontSize = '';
+  const { scrollWidth, clientWidth } = statusLine;
+  if (scrollWidth <= clientWidth) return;
+  const size = parseFloat(getComputedStyle(statusLine).fontSize);
+  statusLine.style.fontSize = `${Math.max(12, Math.floor(size * clientWidth / scrollWidth))}px`;
 }
 
 // השעון של מי שתורו רץ, אבל רק כשהמשחק באמת מול העיניים:
