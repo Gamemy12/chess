@@ -20,7 +20,7 @@ test('צבעי המשבצות: a1 כהה, h1 בהירה, 32 מכל צבע', () =
 test('יש ציור לכל 12 הכלים', () => {
   for (const color of 'wb') {
     for (const type of 'kqrbnp') {
-      assert.ok(existsSync(new URL(`../pieces/${color}${type}.svg`, import.meta.url)), color + type);
+      assert.ok(existsSync(new URL(`../pieces/${color}${type}.webp`, import.meta.url)), color + type);
     }
   }
 });

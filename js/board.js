@@ -34,8 +34,9 @@ export function drawBoard(container, game) {
       : `${square}, ריק`;
     if (piece) {
       const img = document.createElement('img');
-      img.src = `pieces/${piece.color}${piece.type}.svg`;
+      img.src = `pieces/${piece.color}${piece.type}.webp`;
       img.alt = '';
+      img.className = piece.color;
       img.draggable = false;
       button.append(img);
     }
