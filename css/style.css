@@ -98,7 +98,23 @@ body {
   stroke-width: 1.5;
 }
 
-#home .open-settings {
+.icons {
+  display: flex;
+  gap: 40px;
+}
+
+/* הרמקול: גלים כשיש צליל, איקס כשמושתק */
+.icon .on,
+.icon .off {
+  stroke-linecap: round;
+}
+
+[aria-pressed="false"] .off,
+[aria-pressed="true"] .on {
+  display: none;
+}
+
+.icons button {
   width: 48px;
   height: 48px;
   padding: 0;
@@ -277,7 +293,8 @@ dialog h2 {
   min-width: 160px;
 }
 
-.actions .open-settings {
+.actions .open-settings,
+.actions .toggle-sound {
   width: 52px;
   padding: 0;
 }
@@ -311,6 +328,7 @@ dialog button {
 #home-new-game:focus-visible,
 dialog input:focus-visible,
 .open-settings:focus-visible,
+.toggle-sound:focus-visible,
 #new-game:focus-visible,
 dialog button:focus-visible {
   outline: 3px solid #1d4ed8;

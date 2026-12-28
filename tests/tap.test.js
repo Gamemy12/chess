@@ -16,7 +16,7 @@ test('נגיעה בכלי של היריב או במשבצת ריקה לא בוח
 
 test('נגיעה ביעד חוקי מבצעת מהלך', () => {
   assert.deepEqual(tap(new Game(), 'e2', 'e4'), {
-    selected: null, move: { from: 'e2', to: 'e4', promotion: false },
+    selected: null, move: { from: 'e2', to: 'e4', promotion: false, capture: false },
   });
 });
 

@@ -5,6 +5,7 @@ import { statusText } from './messages.js';
 import { askPlayers } from './players.js';
 import { askPromotion } from './promotion.js';
 import { connectSettings } from './settings.js';
+import { play, soundFor } from './sound.js';
 import { tap } from './tap.js';
 
 const homeScreen = document.getElementById('home');
@@ -20,16 +21,20 @@ let names = { w: '', b: '' };
 let selected = null;
 let started = false; // האם בוצע מהלך במשחק הנוכחי
 let flipped = false; // האם השחור למטה
+let muted = false;
 
 const settings = connectSettings(settingsDialog, render);
 
 const drawBoard = createBoard(document.getElementById('board'), async (square) => {
   const result = tap(game, selected, square);
   if (result.move) {
-    const { from, to, promotion } = result.move;
+    const { from, to, promotion, capture } = result.move;
     const piece = promotion ? await askPromotion(promotionDialog, game.turn) : undefined;
     // piece הוא null אם ביטלו את ההכתרה, ואז הרגלי נשאר במקומו
-    if (piece !== null && game.move(from, to, piece)) started = true;
+    if (piece !== null && game.move(from, to, piece)) {
+      started = true;
+      if (!muted) play(soundFor(game.status(), capture));
+    }
   }
   selected = result.selected;
   render();
@@ -54,6 +59,16 @@ function showGame(visible) {
 
 for (const button of document.querySelectorAll('.open-settings')) {
   button.addEventListener('click', () => openDialog(settingsDialog));
+}
+
+// יש כפתור רמקול בכל אחד משני המסכים, ושניהם מראים אותו מצב
+const soundButtons = document.querySelectorAll('.toggle-sound');
+for (const button of soundButtons) {
+  button.addEventListener('click', () => {
+    muted = !muted;
+    for (const other of soundButtons) other.ariaPressed = String(muted);
+    if (!muted) play('move'); // דוגמה, כדי לשמוע שהצליל חזר
+  });
 }
 
 document.getElementById('home-new-game').addEventListener('click', async () => {
