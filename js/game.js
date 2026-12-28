@@ -3,6 +3,7 @@ import { Chess } from '../vendor/chess.js';
 
 export class Game {
   #chess;
+  #played = []; // { from, to } של כל מהלך שבוצע
 
   // fen מתאר עמדה בטקסט. בלי fen מתחילים מעמדת הפתיחה.
   constructor(fen) {
@@ -12,6 +13,11 @@ export class Game {
   // 'w' ללבן, 'b' לשחור
   get turn() {
     return this.#chess.turn();
+  }
+
+  // { from, to } של המהלך האחרון, או undefined בתחילת המשחק
+  get lastMove() {
+    return this.#played.at(-1);
   }
 
   // כל המהלכים כטקסט, בפורמט המקובל PGN. מספיק כדי לשחזר את המשחק, כולל חזרות.
@@ -46,12 +52,14 @@ export class Game {
     if (!target) return false;
     if (target.promotion && !['q', 'r', 'b', 'n'].includes(promotion)) return false;
     this.#chess.move(target.promotion ? { from, to, promotion } : { from, to });
+    this.#played.push({ from, to });
     return true;
   }
 
   // מחזיר את הלוח למצב שלפני המהלך האחרון, גם אם המשחק כבר נגמר.
   // מחזיר true אם בוטל מהלך, false אם אין מה לבטל.
   undo() {
+    this.#played.pop();
     return this.#chess.undo() !== null;
   }
 

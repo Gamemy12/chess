@@ -55,6 +55,7 @@ export function createBoard(container, onTap) {
   // showMoves: האם לסמן מהלכים חוקיים. flipped: האם השחור למטה.
   return function render(game, selected, { showMoves, flipped }) {
     place(flipped);
+    const last = game.lastMove;
     const targets = new Map(
       (selected && showMoves ? game.legalMoves(selected) : []).map((move) => [move.to, move]),
     );
@@ -62,6 +63,7 @@ export function createBoard(container, onTap) {
       const piece = game.pieceAt(square);
       const target = targets.get(square);
       drawPiece(button, piece);
+      button.classList.toggle('last', square === last?.from || square === last?.to);
       button.classList.toggle('selected', square === selected);
       button.classList.toggle('target', Boolean(target) && !target.capture);
       button.classList.toggle('capture', Boolean(target?.capture));

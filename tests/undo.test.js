@@ -7,6 +7,7 @@ import { SQUARES } from '../js/board.js';
 const snapshot = (game) => JSON.stringify([
   game.turn,
   game.status(),
+  game.lastMove ?? null,
   SQUARES.map((s) => [game.pieceAt(s) ?? null, game.legalMoves(s)]),
 ]);
 
@@ -80,4 +81,15 @@ test('ביטול כל המהלכים מחזיר לעמדת הפתיחה', () => 
   play(game, 'e2e4 d7d5 e4d5 d8d5 b1c3 d5e5');
   while (game.undo());
   assert.equal(snapshot(game), start);
+});
+
+test('המהלך האחרון מתעדכן במהלך ובביטול', () => {
+  const game = new Game();
+  assert.equal(game.lastMove, undefined);
+  play(game, 'e2e4 d7d5');
+  assert.deepEqual(game.lastMove, { from: 'd7', to: 'd5' });
+  assert.equal(game.move('e4', 'e6'), false); // מהלך שנדחה לא נרשם
+  assert.deepEqual(game.lastMove, { from: 'd7', to: 'd5' });
+  game.undo();
+  assert.deepEqual(game.lastMove, { from: 'e2', to: 'e4' });
 });

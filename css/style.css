@@ -235,7 +235,16 @@ img.w {
   outline-offset: -3px;
 }
 
-.square.selected {
+/* המהלך האחרון: מאיפה ולאן */
+.square.last.light {
+  background: #ead08a;
+}
+
+.square.last.dark {
+  background: #ab9048;
+}
+
+.square.selected.selected {
   background: #e3b64a;
 }
 
