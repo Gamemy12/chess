@@ -6,6 +6,7 @@ import { Computer } from './computer.js';
 import { openDialog } from './dialog.js';
 import { connectHelp } from './help.js';
 import { statusText } from './messages.js';
+import { saveForOffline } from './offline.js';
 import { askPromotion } from './promotion.js';
 import { connectSettings } from './settings.js';
 import { askSetup } from './setup.js';
@@ -253,3 +254,5 @@ if (saved) {
   openGame(saved.game, saved.setup, saved.times);
   resumeButton.hidden = false;
 }
+
+saveForOffline();
