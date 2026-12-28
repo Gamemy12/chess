@@ -39,3 +39,19 @@ test('אתר: כל import מצביע על קובץ קיים, וכל תמונות
   }
   for (const color of 'wb') for (const type of 'kqrbnp') assert.ok(exists(`pieces/${color}${type}.webp`));
 });
+
+test('אפליקציה: ב-manifest יש כל מה שצריך להתקנה, והאייקונים בגודל שכתוב', () => {
+  assert.match(html, /<link rel="manifest" href="manifest\.webmanifest">/);
+  const app = JSON.parse(read('manifest.webmanifest'));
+  assert.ok(app.name && app.short_name);
+  assert.equal(app.display, 'standalone');
+  // כתובות יחסיות, כי האתר יושב בתת-תיקייה
+  for (const key of ['start_url', 'scope']) assert.equal(app[key], './');
+  for (const { src, sizes } of app.icons) {
+    assert.ok(exists(src), src);
+    const png = readFileSync(join(root, src));
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, sizes, src);
+  }
+  const regular = app.icons.filter((icon) => !icon.purpose).map((icon) => icon.sizes);
+  assert.deepEqual(regular, ['192x192', '512x512']); // שני הגדלים ש-Chrome דורש
+});
