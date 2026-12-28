@@ -44,6 +44,12 @@ export class Game {
     return true;
   }
 
+  // מחזיר את הלוח למצב שלפני המהלך האחרון, גם אם המשחק כבר נגמר.
+  // מחזיר true אם בוטל מהלך, false אם אין מה לבטל.
+  undo() {
+    return this.#chess.undo() !== null;
+  }
+
   // reason: playing, checkmate, stalemate, insufficient, threefold, fifty
   // מט נבדק ראשון: מט במהלך ה-50 הוא ניצחון ולא תיקו.
   status() {

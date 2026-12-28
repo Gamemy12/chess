@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game } from '../js/game.js';
+import { SQUARES } from '../js/board.js';
+
+// כל מה שרואים מבחוץ: תור, כלים, מהלכים חוקיים ומצב המשחק
+const snapshot = (game) => JSON.stringify([
+  game.turn,
+  game.status(),
+  SQUARES.map((s) => [game.pieceAt(s) ?? null, game.legalMoves(s)]),
+]);
+
+function play(game, moves) {
+  for (const m of moves.split(' ')) {
+    assert.equal(game.move(m.slice(0, 2), m.slice(2, 4), m[4]), true, m);
+  }
+}
+
+// מבצע מהלך אחד, מבטל, ומוודא שהכול חזר בדיוק
+function assertUndone(fen, move) {
+  const game = new Game(fen);
+  const before = snapshot(game);
+  play(game, move);
+  assert.notEqual(snapshot(game), before);
+  assert.equal(game.undo(), true);
+  assert.equal(snapshot(game), before, move);
+}
+
+test('אין מה לבטל בתחילת משחק', () => {
+  const game = new Game();
+  const before = snapshot(game);
+  assert.equal(game.undo(), false);
+  assert.equal(snapshot(game), before);
+});
+
+test('ביטול מהלך רגיל והכאה', () => {
+  assertUndone(undefined, 'e2e4');
+  assertUndone('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1', 'e4d5');
+});
+
+test('ביטול הצרחה מחזיר גם את הצריח וגם את הזכות להצריח', () => {
+  const fen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
+  assertUndone(fen, 'e1g1');
+  assertUndone(fen, 'e1c1');
+  assertUndone(fen, 'e1e2');
+});
+
+test('ביטול הכאה דרך הילוכו מחזיר את הרגלי שהוכה', () => {
+  assertUndone('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', 'e5d6');
+});
+
+test('ביטול הכתרה מחזיר רגלי', () => {
+  assertUndone('7k/P7/8/8/8/8/8/K7 w - - 0 1', 'a7a8q');
+});
+
+test('ביטול אחרי מט מאפשר להמשיך לשחק', () => {
+  const game = new Game();
+  play(game, 'f2f3 e7e5 g2g4 d8h4');
+  assert.equal(game.status().reason, 'checkmate');
+  assert.equal(game.undo(), true);
+  assert.equal(game.status().over, false);
+  assert.equal(game.turn, 'b');
+  play(game, 'd7d5');
+});
+
+test('חזרה משולשת נספרת נכון אחרי ביטול', () => {
+  const game = new Game();
+  play(game, 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1');
+  for (let i = 0; i < 3; i++) {
+    play(game, 'f6g8');
+    assert.equal(game.status().reason, 'threefold');
+    game.undo();
+    assert.equal(game.status().over, false);
+  }
+});
+
+test('ביטול כל המהלכים מחזיר לעמדת הפתיחה', () => {
+  const game = new Game();
+  const start = snapshot(game);
+  play(game, 'e2e4 d7d5 e4d5 d8d5 b1c3 d5e5');
+  while (game.undo());
+  assert.equal(snapshot(game), start);
+});
