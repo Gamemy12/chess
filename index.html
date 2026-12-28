@@ -10,7 +10,10 @@
   <section id="home">
     <h1>שחמט</h1>
     <img src="images/home.webp" width="941" height="1225" alt="">
-    <button type="button" id="home-new-game">משחק חדש</button>
+    <div class="home-buttons">
+      <button type="button" id="resume" hidden>המשך משחק</button>
+      <button type="button" id="home-new-game">משחק חדש</button>
+    </div>
     <div class="icons">
       <button type="button" class="toggle-sound" aria-label="השתקת צלילים" aria-pressed="false">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h3.5L12 5v14l-5.5-4.5H3Z"/><path class="on" d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.5a8 8 0 0 1 0 11"/><path class="off" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>
@@ -112,10 +115,10 @@
 
   <dialog id="new-game-confirm" aria-labelledby="new-game-title">
     <h2 id="new-game-title">להתחיל משחק חדש?</h2>
-    <p>המשחק הנוכחי יימחק.</p>
+    <p>המשחק השמור יימחק.</p>
     <div class="answers">
       <button type="button" value="yes">משחק חדש</button>
-      <button type="button" value="">להמשיך לשחק</button>
+      <button type="button" value="">ביטול</button>
     </div>
   </dialog>
 

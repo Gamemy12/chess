@@ -23,6 +23,7 @@ body {
 
 /* מסך הפתיחה: הכותרת והכלים בתמונה, הכפתור בקוד */
 #home {
+  --below: 186px; /* הגובה של מה שמתחת לתמונה */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -45,7 +46,7 @@ body {
 /* השוליים נמוגים אל הרקע, כדי שלא יראו קו חיתוך */
 #home img {
   display: block;
-  width: min(100%, 640px, (100dvh - 186px) * 0.768);
+  width: min(100%, 640px, (100dvh - var(--below)) * 0.768);
   height: auto;
   mask:
     linear-gradient(to bottom, transparent, #000 8%, #000 90%, transparent),
@@ -54,7 +55,7 @@ body {
 }
 
 .gold,
-#home-new-game {
+.home-buttons button {
   border: 1px solid #f8e3a0;
   background: linear-gradient(#e9c768, #c8983a 55%, #dcb450);
   color: #1c0f08;
@@ -62,13 +63,31 @@ body {
   font-weight: 700;
 }
 
-#home-new-game {
+.home-buttons {
+  display: grid;
+  gap: 12px;
   width: min(80%, 340px);
+}
+
+.home-buttons button {
   min-height: 64px;
   border-radius: 32px;
   box-shadow: 0 3px 0 #7d5717, 0 6px 22px #d4a02c55;
   font-size: 26px;
   touch-action: manipulation;
+}
+
+/* כשיש משחק שמור, "המשך משחק" הוא הכפתור הבולט ו"משחק חדש" משני */
+#resume:not([hidden]) + #home-new-game {
+  min-height: 52px;
+  background: none;
+  box-shadow: none;
+  color: #e9c768;
+  font-size: 21px;
+}
+
+#home:has(#resume:not([hidden])) {
+  --below: 250px;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -82,7 +101,7 @@ body {
     width: min(50%, 100dvh * 0.768);
   }
 
-  #home-new-game {
+  .home-buttons {
     width: 240px;
   }
 }
@@ -399,7 +418,7 @@ dialog button {
   touch-action: manipulation;
 }
 
-#home-new-game:focus-visible,
+.home-buttons button:focus-visible,
 dialog input:focus-visible,
 .open-settings:focus-visible,
 .toggle-sound:focus-visible,
