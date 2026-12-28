@@ -52,7 +52,13 @@
       <!-- הלוח תמיד משמאל לימין, גם כשהדף בעברית -->
       <div id="board" dir="ltr" role="group" aria-label="לוח שחמט"></div>
       <div class="clock" id="clock-bottom" hidden><bdi class="player"></bdi><span class="time" role="timer"></span></div>
+      <section id="lesson" aria-label="המורה" aria-live="polite" hidden>
+        <p class="feedback"><strong></strong> <span></span></p>
+        <p class="text"></p>
+        <div class="buttons"></div>
+      </section>
       <div class="actions">
+        <button type="button" id="hint" hidden>רמז</button>
         <button type="button" id="undo">ביטול מהלך</button>
         <button type="button" id="new-game">משחק חדש</button>
         <button type="button" class="toggle-sound" aria-label="השתקת צלילים" aria-pressed="false">
@@ -87,6 +93,10 @@
       <label class="field">השם שלי
         <input class="name" id="name-human" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="לא חובה">
       </label>
+      <label class="switch">
+        <span>מצב לימוד<small>הסבר לפני כל מהלך ומשוב אחריו, בלי שעון</small></span>
+        <input type="checkbox" id="learn">
+      </label>
     </div>
 
     <div id="two-options" hidden>
@@ -99,7 +109,7 @@
       <button type="button" id="swap-names">החלפת צבעים</button>
     </div>
 
-    <fieldset class="segments">
+    <fieldset class="segments" id="clock-options">
       <legend>שעון לכל שחקן</legend>
       <label><input type="radio" name="minutes" value="0" checked>בלי</label>
       <label><input type="radio" name="minutes" value="5">5 דקות</label>

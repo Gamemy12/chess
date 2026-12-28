@@ -1,10 +1,12 @@
+import { PIECE_NAMES } from './board.js';
+
 // ההודעה שמופיעה מעל הלוח.
 // status מגיע מ-game.status(), turn הוא מי שתורו, names הם { w, b } ויכולים להיות ריקים.
 // thinking: האם המחשב חושב עכשיו.
 const COLORS = { w: 'לבן', b: 'שחור' };
 
 // התווים הנסתרים שומרים על סדר נכון כששם באנגלית מופיע בתוך משפט בעברית
-const isolate = (name) => `\u2068${name}\u2069`;
+export const isolate = (name) => `\u2068${name}\u2069`;
 
 export function statusText(status, turn, names = {}, thinking = false) {
   const full = (color) => (names[color]
@@ -35,4 +37,17 @@ export function statusText(status, turn, names = {}, thinking = false) {
     default:
       return (status.check ? 'שח! ' : '') + (thinking ? 'המחשב חושב...' : `תור ${full(turn)}`);
   }
+}
+
+// טקסט הרמז. hint הוא 'thinking', 'failed', או המהלך המומלץ: { from, to, promotion }.
+// type הוא סוג הכלי שעומד לזוז.
+export function hintText(hint, type) {
+  if (hint === 'thinking') return 'מחפש רמז...';
+  if (hint === 'failed') return 'לא נמצא רמז, אפשר לנסות שוב';
+  const { from, to, promotion } = hint;
+  // רק בהצרחה המלך זז שתי משבצות הצידה
+  const castling = type === 'k' && Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) === 2;
+  if (castling) return `רמז: הצרחה, המלך ל-${isolate(to)}`;
+  const move = `רמז: ה${PIECE_NAMES[type]} מ-${isolate(from)} ל-${isolate(to)}`;
+  return promotion ? `${move}, ולהפוך ל${PIECE_NAMES[promotion]}` : move;
 }

@@ -5,7 +5,8 @@ import { createClockView } from './clock-view.js';
 import { Computer } from './computer.js';
 import { openDialog } from './dialog.js';
 import { connectHelp } from './help.js';
-import { statusText } from './messages.js';
+import { lessonView, prepareFeedback, prepareLesson } from './lesson.js';
+import { hintText, statusText } from './messages.js';
 import { saveForOffline } from './offline.js';
 import { askPromotion } from './promotion.js';
 import { connectSettings } from './settings.js';
@@ -19,8 +20,12 @@ const homeScreen = document.getElementById('home');
 const gameScreen = document.getElementById('game');
 const statusLine = document.getElementById('status');
 const resumeButton = document.getElementById('resume');
+const hintButton = document.getElementById('hint');
 const undoButton = document.getElementById('undo');
+const lessonBox = document.getElementById('lesson');
+const lessonButtons = lessonBox.querySelector('.buttons');
 const setupDialog = document.getElementById('setup');
+const learnSwitch = document.getElementById('learn');
 const settingsDialog = document.getElementById('settings');
 const promotionDialog = document.getElementById('promotion');
 const newGameDialog = document.getElementById('new-game-confirm');
@@ -29,15 +34,21 @@ const storage = createStorage();
 const prefs = storage.loadPrefs();
 
 let game = new Game();
-let setup = { level: null, human: null, names: {}, minutes: 0 }; // נבחר בחלון "משחק חדש"
+let setup = { level: null, human: null, names: {}, minutes: 0, learn: false }; // נבחר בחלון "משחק חדש"
 let clock = null; // null במשחק בלי שעון
 let selected = null;
 let flipped = false; // האם השחור למטה
 let muted = prefs.muted ?? false;
+learnSwitch.checked = prefs.learn ?? false;
 
 const computer = new Computer();
 const COMPUTER_DELAY = 600; // גם תשובה מהירה מחכה קצת, כדי שיהיה אפשר לעקוב
 let computerFailed = false;
+let hint = null; // null, 'thinking', 'failed' או המהלך המומלץ { from, to, promotion }
+let lesson = null; // במצב לימוד: הטקסטים על המהלך המומלץ
+let feedback = null; // במצב לימוד: null, 'checking' או המשוב על המהלך האחרון של השחקן
+let paused = false; // המחשב מחכה שהשחקן יקרא על טעות
+let revealed = false; // האם השחקן ביקש לראות את המהלך המומלץ
 let computerTurn = null; // מזהה את התור שהמחשב חושב עליו עכשיו. null אם עצרו אותו
 
 const drawClocks = createClockView(
@@ -70,17 +81,34 @@ function isComputerTurn() {
 function playMove({ from, to, promotion }) {
   if (checkTime()) return; // הזמן נגמר רגע לפני המהלך
   const capture = game.legalMoves(from).find((move) => move.to === to)?.capture;
+  // במצב לימוד בודקים את המהלך של השחקן מול המצב שלפניו
+  const toReview = setup.learn && game.turn === setup.human
+    ? { pgn: game.pgn, played: { from, to, promotion }, best: hint?.from && hint }
+    : null;
+  clearHint();
   if (!game.move(from, to, promotion)) throw new Error(`מהלך לא חוקי: ${from}-${to}`);
   if (!muted) play(soundFor(game.status(), capture));
+  if (toReview) feedback = 'checking';
   render();
   saveGame();
-  playComputerTurn();
+  continueGame(toReview);
 }
 
-async function playComputerTurn() {
-  if (!isComputerTurn()) return;
+// מה שקורה אחרי כל מהלך: משוב מהמורה, ואז המחשב משחק או שהשחקן מקבל רמז
+async function continueGame(toReview = null) {
   const turn = Symbol('turn');
   computerTurn = turn;
+  if (toReview) {
+    await giveFeedback(toReview);
+    if (computerTurn !== turn) return; // בינתיים ביטלו את המהלך או יצאו
+    paused = feedback?.rating === 'mistake' && isComputerTurn();
+    render();
+    if (paused) return; // ממשיכים בכפתור
+  }
+  if (!isComputerTurn()) {
+    if (setup.learn) findHint(); // הרמז הקטן מופיע לבד בכל תור
+    return;
+  }
   try {
     const [move] = await Promise.all([
       computer.think(game.pgn, setup.level),
@@ -95,10 +123,64 @@ async function playComputerTurn() {
   }
 }
 
+async function giveFeedback({ pgn, played, best }) {
+  try {
+    const comparison = await computer.compare(pgn, played, best || undefined);
+    if (comparison) feedback = prepareFeedback(pgn, played, comparison);
+  } catch (error) {
+    console.error(error);
+    feedback = null; // בלי משוב המשחק ממשיך כרגיל
+  }
+}
+
 // עוצר את המחשב, גם באמצע חשיבה וגם בהשהיה שאחריה
 function stopComputer() {
   computerTurn = null;
+  paused = false;
+  feedback = null;
+  resetHint();
   computer.cancel();
+}
+
+// הרמז הוא המהלך שהמחשב היה עושה במקום השחקן, תמיד ברמה הקשה
+function showHint() {
+  if (checkTime() || !canHint() || (revealed && hint?.from)) return; // הרמז כבר על הלוח
+  selected = null;
+  revealed = true;
+  if (hint?.from) render();
+  else findHint();
+}
+
+async function findHint() {
+  if (!canHint()) return;
+  hint = 'thinking';
+  render();
+  try {
+    const move = await computer.think(game.pgn, 'hard');
+    if (!move) return; // בינתיים השחקן זז, ביטל או יצא
+    if (setup.learn) lesson = prepareLesson(game.pgn, move);
+    hint = move;
+  } catch (error) {
+    console.error(error);
+    hint = 'failed';
+  }
+  render();
+}
+
+function canHint() {
+  return setup.human === game.turn && !game.status().over && hint !== 'thinking';
+}
+
+// הרמז נכון רק לעמדה אחת. אם עוד מחפשים אותו, מפסיקים
+function clearHint() {
+  if (hint === 'thinking') computer.cancel();
+  resetHint();
+}
+
+function resetHint() {
+  hint = null;
+  lesson = null;
+  revealed = false;
 }
 
 function render() {
@@ -109,14 +191,55 @@ function render() {
   else if (!settings.rotateBoard) flipped = false;
   else if (!status.over) flipped = game.turn === 'b';
   runClock();
-  drawBoard(game, selected, { showMoves: settings.showMoves, flipped });
+  drawBoard(game, selected, {
+    showMoves: settings.showMoves,
+    flipped,
+    hint: revealed && hint?.from ? hint : null,
+  });
   statusLine.textContent = computerFailed && !status.over
     ? 'תקלה: המחשב לא הצליח לשחק'
-    : statusText(status, game.turn, setup.names, isComputerTurn());
+    : statusText(status, game.turn, setup.names, isComputerTurn() && !paused);
+  if (hint && !setup.learn) statusLine.textContent = hintText(hint, hint.from && game.pieceAt(hint.from).type);
+  // בשני שחקנים אין רמזים, ובמצב לימוד הם בתיבת המורה
+  hintButton.hidden = !setup.human || Boolean(setup.learn);
+  hintButton.disabled = !canHint();
+  drawLesson(status);
   undoButton.disabled = !canUndo(game, setup.human);
   statusLine.classList.toggle('check', status.check && !status.over);
   statusLine.classList.toggle('over', status.over);
   fitStatus();
+}
+
+const LESSON_ACTIONS = { hint: showHint, retry: undoMove, continue: continueAfterMistake };
+
+function drawLesson(status) {
+  lessonBox.hidden = !setup.learn;
+  if (!setup.learn) return;
+  const view = lessonView({
+    over: status.over, computerTurn: isComputerTurn(), paused, feedback, hint, lesson, revealed,
+  });
+  const show = (selector, text) => {
+    const element = lessonBox.querySelector(selector);
+    // רק כשהטקסט באמת השתנה, כדי שקורא מסך לא יחזור עליו
+    if (element.textContent !== text) element.textContent = text;
+  };
+  lessonBox.dataset.rating = view.feedback?.rating ?? '';
+  lessonBox.querySelector('.feedback').hidden = !view.feedback;
+  show('.feedback strong', view.feedback?.title ?? '');
+  show('.feedback span', view.feedback?.text ?? '');
+  lessonBox.querySelector('.text').hidden = !view.text;
+  show('.text', view.text);
+  const labels = view.buttons.map(({ label }) => label).join();
+  if (lessonButtons.dataset.labels === labels) return;
+  lessonButtons.dataset.labels = labels;
+  lessonButtons.replaceChildren(...view.buttons.map(({ action, label }) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.dataset.action = action;
+    button.addEventListener('click', LESSON_ACTIONS[action]);
+    return button;
+  }));
 }
 
 // שמות ארוכים: מקטינים את הגופן במקום לחתוך את ההודעה
@@ -177,7 +300,12 @@ function saveGame() {
 }
 
 function savePrefs() {
-  storage.savePrefs({ showMoves: settings.showMoves, rotateBoard: settings.rotateBoard, muted });
+  storage.savePrefs({
+    showMoves: settings.showMoves,
+    rotateBoard: settings.rotateBoard,
+    muted,
+    learn: learnSwitch.checked,
+  });
 }
 
 function showGame(visible) {
@@ -205,20 +333,33 @@ for (const button of soundButtons) {
   });
 }
 
+hintButton.addEventListener('click', showHint);
+
 // עובד גם כשהמחשב חושב, וגם אחרי סוף המשחק
-undoButton.addEventListener('click', () => {
+undoButton.addEventListener('click', undoMove);
+function undoMove() {
   stopComputer();
   computerFailed = false;
   undoTurn(game, setup.human);
   selected = null;
   render();
   saveGame();
-});
+  if (setup.learn) findHint();
+}
+
+// אחרי שקראו על הטעות, המחשב עונה והמשוב מפנה מקום לרמז הבא
+function continueAfterMistake() {
+  paused = false;
+  feedback = null;
+  render();
+  continueGame();
+}
 
 document.getElementById('home-new-game').addEventListener('click', async () => {
   if (canResume() && (await openDialog(newGameDialog)) !== 'yes') return;
   const chosen = await askSetup(setupDialog);
   if (!chosen) return; // ביטלו, והמשחק הקודם עדיין שמור
+  savePrefs(); // גם מצב הלימוד נזכר לפעם הבאה
   const time = chosen.minutes * 60_000;
   openGame(new Game(), chosen, time ? { w: time, b: time } : null);
   enterGame();
@@ -246,7 +387,7 @@ function enterGame() {
   showGame(true);
   render();
   saveGame();
-  playComputerTurn(); // אם תור המחשב, הוא משחק
+  continueGame(); // אם תור המחשב, הוא משחק
 }
 
 const saved = storage.loadGame();

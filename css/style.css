@@ -218,6 +218,93 @@ main {
   --board-size: min(100% - 2 * var(--frame-width), 640px, max(280px, 100dvh - var(--around)));
 }
 
+main:has(#lesson:not([hidden])) {
+  --around: 354px;
+}
+
+/* במצב לימוד במסך נמוך מוותרים על הכותרת, כדי שהלוח יישאר גדול */
+@media (max-height: 760px) {
+  #game:has(#lesson:not([hidden])) h1 {
+    display: none;
+  }
+
+  main:has(#lesson:not([hidden])) {
+    --around: 292px;
+  }
+
+  #game:has(#lesson:not([hidden])) header {
+    padding: 4px 8px;
+  }
+
+  #lesson ~ .actions {
+    margin-top: 14px;
+    margin-bottom: 8px;
+  }
+}
+
+/* תיבת המורה. גובה קבוע, כדי שהכפתורים שמתחתיה לא יזוזו */
+#lesson {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: var(--board-size);
+  min-height: 146px;
+  margin: 8px auto -8px;
+  padding: 6px 10px;
+  border-inline-start: 6px solid #2f6da8;
+  border-radius: 6px;
+  background: #fbf3e6;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+/* הצבע רק מחזק את מה שכתוב בכותרת המשוב */
+#lesson[data-rating='good'] {
+  border-color: #2c7a46;
+}
+
+#lesson[data-rating='ok'] {
+  border-color: #b98a1d;
+}
+
+#lesson[data-rating='mistake'] {
+  border-color: #b3401e;
+}
+
+#lesson .buttons {
+  display: flex;
+  gap: 8px;
+}
+
+#lesson .buttons:empty {
+  display: none;
+}
+
+#lesson p {
+  width: 100%;
+  margin: 0;
+}
+
+#lesson button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 6px;
+  background: #24598c;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+#lesson button[data-action='continue'] {
+  border: 1px solid #5a463a;
+  background: none;
+  color: inherit;
+}
+
 main:has(.clock:not([hidden])) {
   --around: 284px;
 }
@@ -344,6 +431,15 @@ img.w {
   background: #e3b64a;
 }
 
+/* המהלך המומלץ ברמז */
+.square.hint.light {
+  background: #a5cdf2;
+}
+
+.square.hint.dark {
+  background: #5b93c9;
+}
+
 /* סימון מהלכים: עיגול למשבצת ריקה, מסגרת להכאה */
 .square.target::after,
 .square.capture::after {
@@ -390,8 +486,28 @@ dialog h2 {
 .actions {
   display: flex;
   justify-content: center;
-  gap: 8px;
-  margin: 16px;
+  gap: 6px;
+  margin: 16px 8px;
+}
+
+#hint {
+  flex: 0 1 80px;
+  padding: 0;
+}
+
+/* בטלפון, כדי שטקסט הכפתורים יישאר בשורה אחת */
+@media (max-width: 400px) {
+  #hint {
+    flex: none;
+    width: 48px;
+    font-size: 15px;
+  }
+
+  #undo,
+  #new-game {
+    padding: 0;
+    font-size: 15px;
+  }
 }
 
 #undo,
@@ -408,10 +524,11 @@ dialog h2 {
 
   #undo,
   #new-game {
-    padding: 0;
+    font-size: 14px;
   }
 }
 
+#hint:disabled,
 #undo:disabled {
   opacity: 0.5;
 }
@@ -454,6 +571,8 @@ dialog button {
 dialog input:focus-visible,
 .open-settings:focus-visible,
 .toggle-sound:focus-visible,
+#hint:focus-visible,
+#lesson button:focus-visible,
 #undo:focus-visible,
 #new-game:focus-visible,
 dialog button:focus-visible {
@@ -552,7 +671,8 @@ dialog button:focus-visible {
   margin-bottom: 16px;
 }
 
-/* חלון ההגדרות: כל השורה לחיצה, לא רק התיבה */
+/* שורה עם תיבת סימון: כל השורה לחיצה, לא רק התיבה */
+.switch,
 #settings label {
   display: flex;
   align-items: center;
@@ -564,6 +684,20 @@ dialog button:focus-visible {
   touch-action: manipulation;
 }
 
+#computer-options .switch {
+  margin-bottom: 12px;
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.switch small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.switch input,
 #settings input {
   flex: none;
   width: 26px;

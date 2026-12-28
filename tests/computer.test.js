@@ -74,6 +74,17 @@ test('מחשב: תקלה ב-worker מדווחת, ואפשר לנסות שוב', 
   assert.equal(workers.length, 2);
 });
 
+test('מחשב: השוואת מהלך נשלחת עם המהלך הטוב, ומשאירה זמן לתשובת המחשב', async () => {
+  const { computer, workers } = setup();
+  const answer = computer.compare('1. e4', MOVE, { from: 'c7', to: 'c5' });
+  const { limit, ...sent } = workers[0].sent[0];
+  assert.deepEqual(sent, { pgn: '1. e4', played: MOVE, best: { from: 'c7', to: 'c5' } });
+  workers[0].onmessage({ data: { loss: 0 } });
+  assert.deepEqual(await answer, { loss: 0 });
+  computer.think('1. e4', 'hard');
+  assert.ok(limit + workers[0].sent[1].limit < 3000);
+});
+
 test('PGN של המשחק משחזר עמדה וחזרות', () => {
   const game = new Game();
   for (const m of ['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1', 'f6g8']) {

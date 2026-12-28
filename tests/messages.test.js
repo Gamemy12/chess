@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game.js';
-import { statusText } from '../js/messages.js';
+import { hintText, statusText } from '../js/messages.js';
 
 // כל הודעה נבדקת מעמדה אמיתית, ולא מסטטוס שהומצא לבדיקה
 const cases = [
@@ -57,4 +57,15 @@ test('הודעה: המחשב חושב, גם כשהוא בשח, אבל לא אח�
   assert.equal(statusText(game.status(), 'b', names, true), 'שח! המחשב חושב...');
   const over = new Game('R6k/8/6K1/8/8/8/8/8 b - - 0 1');
   assert.equal(statusText(over.status(), 'b', names, true), 'מט! הלבן ניצח');
+});
+
+test('רמז: מהלך רגיל, הצרחה והכתרה', () => {
+  const text = (hint, type) => hintText(hint, type).replace(/[\u2068\u2069]/g, '');
+  assert.equal(text({ from: 'g1', to: 'f3' }, 'n'), 'רמז: הפרש מ-g1 ל-f3');
+  assert.equal(text({ from: 'e1', to: 'g1' }, 'k'), 'רמז: הצרחה, המלך ל-g1');
+  assert.equal(text({ from: 'e8', to: 'c8' }, 'k'), 'רמז: הצרחה, המלך ל-c8');
+  assert.equal(text({ from: 'e1', to: 'f1' }, 'k'), 'רמז: המלך מ-e1 ל-f1');
+  assert.equal(text({ from: 'a7', to: 'a8', promotion: 'q' }, 'p'), 'רמז: הרגלי מ-a7 ל-a8, ולהפוך למלכה');
+  assert.equal(text('thinking'), 'מחפש רמז...');
+  assert.equal(text('failed'), 'לא נמצא רמז, אפשר לנסות שוב');
 });
