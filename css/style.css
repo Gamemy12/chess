@@ -298,13 +298,32 @@ dialog h2 {
   margin: 16px;
 }
 
+#undo,
 #new-game {
-  min-width: 160px;
+  flex: 0 1 130px;
+  padding: 0 4px;
+}
+
+/* במסך צר במיוחד מצמצמים רווחים, כדי שכל הכפתורים יישארו גדולים מספיק לאצבע */
+@media (max-width: 340px) {
+  .actions {
+    gap: 4px;
+  }
+
+  #undo,
+  #new-game {
+    padding: 0;
+  }
+}
+
+#undo:disabled {
+  opacity: 0.5;
 }
 
 .actions .open-settings,
 .actions .toggle-sound {
-  width: 52px;
+  flex: none;
+  width: 44px;
   padding: 0;
 }
 
@@ -338,6 +357,7 @@ dialog button {
 dialog input:focus-visible,
 .open-settings:focus-visible,
 .toggle-sound:focus-visible,
+#undo:focus-visible,
 #new-game:focus-visible,
 dialog button:focus-visible {
   outline: 3px solid #1d4ed8;

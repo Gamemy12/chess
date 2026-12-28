@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game.js';
+import { canUndo, undoTurn } from '../js/undo.js';
 import { SQUARES } from '../js/board.js';
 
 // כל מה שרואים מבחוץ: תור, כלים, מהלכים חוקיים ומצב המשחק
@@ -92,4 +93,57 @@ test('המהלך האחרון מתעדכן במהלך ובביטול', () => {
   assert.deepEqual(game.lastMove, { from: 'd7', to: 'd5' });
   game.undo();
   assert.deepEqual(game.lastMove, { from: 'e2', to: 'e4' });
+});
+
+test('ביטול במשחק לשניים: מהלך אחד בכל לחיצה', () => {
+  const game = new Game();
+  assert.equal(canUndo(game, null), false);
+  play(game, 'e2e4 e7e5');
+  undoTurn(game, null);
+  assert.equal(game.moveCount, 1);
+  undoTurn(game, null);
+  undoTurn(game, null); // אין מה לבטל, לא קורה כלום
+  assert.equal(snapshot(game), snapshot(new Game()));
+});
+
+test('ביטול נגד המחשב: המהלך שלי והתשובה חוזרים יחד', () => {
+  const game = new Game();
+  play(game, 'e2e4 e7e5 g1f3 b8c6');
+  undoTurn(game, 'w');
+  assert.equal(game.moveCount, 2);
+  assert.equal(game.turn, 'w');
+});
+
+test('ביטול נגד המחשב: כשהוא חושב חוזר רק המהלך שלי', () => {
+  const game = new Game();
+  play(game, 'e2e4 e7e5 g1f3');
+  undoTurn(game, 'w');
+  assert.equal(game.moveCount, 2);
+  assert.equal(game.turn, 'w');
+});
+
+test('ביטול כשאני שחור: הפתיחה של המחשב נשארת', () => {
+  const game = new Game();
+  assert.equal(canUndo(game, 'b'), false);
+  play(game, 'e2e4');
+  assert.equal(canUndo(game, 'b'), false);
+  play(game, 'e7e5 g1f3');
+  undoTurn(game, 'b');
+  assert.equal(game.moveCount, 1);
+  assert.equal(game.turn, 'b');
+  undoTurn(game, 'b');
+  assert.equal(game.moveCount, 1);
+});
+
+test('ביטול אחרי מט, גם כשניצחתי וגם כשהפסדתי', () => {
+  const mate = 'f2f3 e7e5 g2g4 d8h4'; // מט של השחור
+  const won = new Game();
+  play(won, mate);
+  assert.equal(won.status().over, true);
+  undoTurn(won, 'b');
+  assert.deepEqual([won.moveCount, won.turn, won.status().over], [3, 'b', false]);
+  const lost = new Game();
+  play(lost, mate);
+  undoTurn(lost, 'w');
+  assert.deepEqual([lost.moveCount, lost.turn, lost.status().over], [2, 'w', false]);
 });

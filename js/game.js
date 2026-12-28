@@ -20,6 +20,11 @@ export class Game {
     return this.#played.at(-1);
   }
 
+  // כמה מהלכים בוצעו, של שני הצדדים יחד
+  get moveCount() {
+    return this.#played.length;
+  }
+
   // כל המהלכים כטקסט, בפורמט המקובל PGN. מספיק כדי לשחזר את המשחק, כולל חזרות.
   get pgn() {
     return this.#chess.pgn();

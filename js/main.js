@@ -6,12 +6,14 @@ import { statusText } from './messages.js';
 import { askPromotion } from './promotion.js';
 import { connectSettings } from './settings.js';
 import { askSetup } from './setup.js';
+import { canUndo, undoTurn } from './undo.js';
 import { play, soundFor } from './sound.js';
 import { tap } from './tap.js';
 
 const homeScreen = document.getElementById('home');
 const gameScreen = document.getElementById('game');
 const statusLine = document.getElementById('status');
+const undoButton = document.getElementById('undo');
 const setupDialog = document.getElementById('setup');
 const settingsDialog = document.getElementById('settings');
 const promotionDialog = document.getElementById('promotion');
@@ -20,7 +22,6 @@ const newGameDialog = document.getElementById('new-game-confirm');
 let game = new Game();
 let setup = { level: null, human: null, names: {} }; // נבחר בחלון "משחק חדש"
 let selected = null;
-let started = false; // האם בוצע מהלך במשחק הנוכחי
 let flipped = false; // האם השחור למטה
 let muted = false;
 
@@ -50,7 +51,6 @@ function isComputerTurn() {
 function playMove({ from, to, promotion }) {
   const capture = game.legalMoves(from).find((move) => move.to === to)?.capture;
   if (!game.move(from, to, promotion)) throw new Error(`מהלך לא חוקי: ${from}-${to}`);
-  started = true;
   if (!muted) play(soundFor(game.status(), capture));
   render();
   playComputerTurn();
@@ -91,6 +91,7 @@ function render() {
   statusLine.textContent = computerFailed
     ? 'תקלה: המחשב לא הצליח לשחק'
     : statusText(status, game.turn, setup.names, isComputerTurn());
+  undoButton.disabled = !canUndo(game, setup.human);
   statusLine.classList.toggle('check', status.check && !status.over);
   statusLine.classList.toggle('over', status.over);
 }
@@ -115,13 +116,21 @@ for (const button of soundButtons) {
   });
 }
 
+// עובד גם כשהמחשב חושב, וגם אחרי סוף המשחק
+undoButton.addEventListener('click', () => {
+  stopComputer();
+  computerFailed = false;
+  undoTurn(game, setup.human);
+  selected = null;
+  render();
+});
+
 document.getElementById('home-new-game').addEventListener('click', async () => {
   const chosen = await askSetup(setupDialog);
   if (!chosen) return;
   setup = chosen;
   game = new Game();
   selected = null;
-  started = false;
   computerFailed = false;
   render();
   showGame(true);
@@ -130,7 +139,7 @@ document.getElementById('home-new-game').addEventListener('click', async () => {
 
 document.getElementById('new-game').addEventListener('click', async () => {
   // באמצע משחק שואלים קודם, כדי שנגיעה בטעות לא תמחק אותו
-  if (started && !game.status().over && (await openDialog(newGameDialog)) !== 'yes') return;
+  if (game.moveCount > 0 && !game.status().over && (await openDialog(newGameDialog)) !== 'yes') return;
   stopComputer();
   showGame(false);
 });
