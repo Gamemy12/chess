@@ -1,19 +1,20 @@
-// חלון "משחק חדש": בחירת יריב, רמה, צבע, שמות ושעון.
+// חלון "משחק חדש": בחירת יריב, רמה, צבע, שמות, מצב לימוד ושעון.
 // הבחירות נשארות בחלון, כך שבמשחק הבא לא צריך לבחור שוב.
 import { openDialog } from './dialog.js';
 
 export const COMPUTER_NAME = 'המחשב';
 
-// מסדר את הבחירות למשחק: { level, human, names, minutes }.
+// מסדר את הבחירות למשחק: { level, human, names, minutes, learn }.
 // human הוא הצבע של השחקן מול המחשב. במשחק לשניים level ו-human הם null.
 // minutes הוא הזמן לכל שחקן, או 0 למשחק בלי שעון.
-export function createSetup({ mode, level, color, name, white, black, minutes }) {
+// learn הוא מצב לימוד: רק נגד המחשב, ותמיד בלי שעון, כדי שיהיה זמן לקרוא.
+export function createSetup({ mode, level, color, name, white, black, minutes, learn }) {
   if (mode === 'two') {
-    return { level: null, human: null, names: { w: white.trim(), b: black.trim() }, minutes };
+    return { level: null, human: null, names: { w: white.trim(), b: black.trim() }, minutes, learn: false };
   }
   const names = { w: COMPUTER_NAME, b: COMPUTER_NAME };
   names[color] = name.trim();
-  return { level, human: color, names, minutes };
+  return { level, human: color, names, minutes: learn ? 0 : minutes, learn };
 }
 
 // מחזיר את ההגדרות של המשחק החדש, או null אם ביטלו.
@@ -24,6 +25,7 @@ export async function askSetup(dialog) {
   const showMode = () => {
     field('computer-options').hidden = chosen('mode') !== 'computer';
     field('two-options').hidden = chosen('mode') !== 'two';
+    field('clock-options').hidden = chosen('mode') === 'computer' && field('learn').checked;
   };
   dialog.onchange = showMode;
   showMode();
@@ -47,5 +49,6 @@ export async function askSetup(dialog) {
     white: field('name-w').value,
     black: field('name-b').value,
     minutes: Number(chosen('minutes')),
+    learn: field('learn').checked,
   });
 }

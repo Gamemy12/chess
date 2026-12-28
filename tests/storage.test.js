@@ -151,3 +151,13 @@ test('הגדרות: נשמרות, וערכים לא תקינים נזרקים', 
   storage.clearGame(); // מחיקת המשחק לא נוגעת בהגדרות
   assert.equal(storage.loadPrefs().rotateBoard, true);
 });
+
+test('שמירה וטעינה: מצב לימוד נשמר, ומשחק ישן בלי השדה עדיין נטען', () => {
+  const learn = { ...COMPUTER, minutes: 0, learn: true };
+  assert.equal(reopen(played('e2e4'), learn, null).setup.learn, true);
+  assert.ok(reopen(played('e2e4'), { ...COMPUTER, minutes: 0 }, null));
+  for (const broken of [{ ...learn, learn: 'yes' }, { ...TWO, learn: true }]) {
+    assert.equal(reopen(played('e2e4'), broken, null), null);
+  }
+  assert.equal(reopen(played('e2e4'), { ...learn, minutes: 5 }, { w: 1000, b: 1000 }), null);
+});

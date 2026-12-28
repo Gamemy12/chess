@@ -52,7 +52,7 @@ export function createStorage(store = deviceStore()) {
       }
     },
 
-    // ההגדרות וההשתקה: { showMoves, rotateBoard, muted }
+    // ההגדרות וההשתקה: { showMoves, rotateBoard, muted, learn }
     savePrefs(prefs) {
       return save(PREFS_KEY, { prefs });
     },
@@ -77,6 +77,9 @@ function deviceStore() {
 function validSetup(setup) {
   if (!setup || ![0, 5, 10].includes(setup.minutes)) return false;
   if (typeof setup.names?.w !== 'string' || typeof setup.names.b !== 'string') return false;
+  // במשחקים שנשמרו לפני שהיה מצב לימוד אין learn
+  if (![undefined, false, true].includes(setup.learn)) return false;
+  if (setup.learn && (setup.human === null || setup.minutes !== 0)) return false;
   if (setup.human === null) return setup.level === null;
   return ['w', 'b'].includes(setup.human) && Object.hasOwn(LEVELS, setup.level);
 }

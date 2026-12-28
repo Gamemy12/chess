@@ -218,6 +218,56 @@ main {
   --board-size: min(100% - 2 * var(--frame-width), 640px, max(280px, 100dvh - var(--around)));
 }
 
+main:has(#lesson:not([hidden])) {
+  --around: 312px;
+}
+
+/* במצב לימוד במסך נמוך מוותרים על הכותרת, כדי שהלוח יישאר גדול */
+@media (max-height: 760px) {
+  #game:has(#lesson:not([hidden])) h1 {
+    display: none;
+  }
+
+  main:has(#lesson:not([hidden])) {
+    --around: 268px;
+  }
+}
+
+/* תיבת המורה. גובה קבוע, כדי שהכפתורים שמתחתיה לא יזוזו */
+#lesson {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: var(--board-size);
+  min-height: 96px;
+  margin: 8px auto -8px;
+  padding: 6px 10px;
+  border-inline-start: 5px solid #2f6da8;
+  border-radius: 6px;
+  background: #fbf3e6;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+#lesson p {
+  width: 100%;
+  margin: 0;
+}
+
+#lesson button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 6px;
+  background: #24598c;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
 main:has(.clock:not([hidden])) {
   --around: 284px;
 }
@@ -485,6 +535,7 @@ dialog input:focus-visible,
 .open-settings:focus-visible,
 .toggle-sound:focus-visible,
 #hint:focus-visible,
+#lesson button:focus-visible,
 #undo:focus-visible,
 #new-game:focus-visible,
 dialog button:focus-visible {
@@ -583,7 +634,8 @@ dialog button:focus-visible {
   margin-bottom: 16px;
 }
 
-/* חלון ההגדרות: כל השורה לחיצה, לא רק התיבה */
+/* שורה עם תיבת סימון: כל השורה לחיצה, לא רק התיבה */
+.switch,
 #settings label {
   display: flex;
   align-items: center;
@@ -595,6 +647,20 @@ dialog button:focus-visible {
   touch-action: manipulation;
 }
 
+#computer-options .switch {
+  margin-bottom: 12px;
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.switch small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.switch input,
 #settings input {
   flex: none;
   width: 26px;

@@ -5,6 +5,7 @@ import { createClockView } from './clock-view.js';
 import { Computer } from './computer.js';
 import { openDialog } from './dialog.js';
 import { connectHelp } from './help.js';
+import { lessonView, prepareLesson } from './lesson.js';
 import { hintText, statusText } from './messages.js';
 import { saveForOffline } from './offline.js';
 import { askPromotion } from './promotion.js';
@@ -21,7 +22,9 @@ const statusLine = document.getElementById('status');
 const resumeButton = document.getElementById('resume');
 const hintButton = document.getElementById('hint');
 const undoButton = document.getElementById('undo');
+const lessonBox = document.getElementById('lesson');
 const setupDialog = document.getElementById('setup');
+const learnSwitch = document.getElementById('learn');
 const settingsDialog = document.getElementById('settings');
 const promotionDialog = document.getElementById('promotion');
 const newGameDialog = document.getElementById('new-game-confirm');
@@ -30,16 +33,19 @@ const storage = createStorage();
 const prefs = storage.loadPrefs();
 
 let game = new Game();
-let setup = { level: null, human: null, names: {}, minutes: 0 }; // נבחר בחלון "משחק חדש"
+let setup = { level: null, human: null, names: {}, minutes: 0, learn: false }; // נבחר בחלון "משחק חדש"
 let clock = null; // null במשחק בלי שעון
 let selected = null;
 let flipped = false; // האם השחור למטה
 let muted = prefs.muted ?? false;
+learnSwitch.checked = prefs.learn ?? false;
 
 const computer = new Computer();
 const COMPUTER_DELAY = 600; // גם תשובה מהירה מחכה קצת, כדי שיהיה אפשר לעקוב
 let computerFailed = false;
 let hint = null; // null, 'thinking', 'failed' או המהלך המומלץ { from, to, promotion }
+let lesson = null; // במצב לימוד: הטקסטים על המהלך המומלץ
+let revealed = false; // האם השחקן ביקש לראות את המהלך המומלץ
 let computerTurn = null; // מזהה את התור שהמחשב חושב עליו עכשיו. null אם עצרו אותו
 
 const drawClocks = createClockView(
@@ -81,7 +87,10 @@ function playMove({ from, to, promotion }) {
 }
 
 async function playComputerTurn() {
-  if (!isComputerTurn()) return;
+  if (!isComputerTurn()) {
+    if (setup.learn) findHint(); // הרמז הקטן מופיע לבד בכל תור
+    return;
+  }
   const turn = Symbol('turn');
   computerTurn = turn;
   try {
@@ -101,19 +110,27 @@ async function playComputerTurn() {
 // עוצר את המחשב, גם באמצע חשיבה וגם בהשהיה שאחריה
 function stopComputer() {
   computerTurn = null;
-  hint = null;
+  resetHint();
   computer.cancel();
 }
 
 // הרמז הוא המהלך שהמחשב היה עושה במקום השחקן, תמיד ברמה הקשה
-async function showHint() {
-  if (checkTime() || !canHint() || hint?.from) return; // הרמז כבר על הלוח
+function showHint() {
+  if (checkTime() || !canHint() || (revealed && hint?.from)) return; // הרמז כבר על הלוח
   selected = null;
+  revealed = true;
+  if (hint?.from) render();
+  else findHint();
+}
+
+async function findHint() {
+  if (!canHint()) return;
   hint = 'thinking';
   render();
   try {
     const move = await computer.think(game.pgn, 'hard');
     if (!move) return; // בינתיים השחקן זז, ביטל או יצא
+    if (setup.learn) lesson = prepareLesson(game.pgn, move);
     hint = move;
   } catch (error) {
     console.error(error);
@@ -129,7 +146,13 @@ function canHint() {
 // הרמז נכון רק לעמדה אחת. אם עוד מחפשים אותו, מפסיקים
 function clearHint() {
   if (hint === 'thinking') computer.cancel();
+  resetHint();
+}
+
+function resetHint() {
   hint = null;
+  lesson = null;
+  revealed = false;
 }
 
 function render() {
@@ -143,18 +166,33 @@ function render() {
   drawBoard(game, selected, {
     showMoves: settings.showMoves,
     flipped,
-    hint: hint?.from ? hint : null,
+    hint: revealed && hint?.from ? hint : null,
   });
   statusLine.textContent = computerFailed && !status.over
     ? 'תקלה: המחשב לא הצליח לשחק'
     : statusText(status, game.turn, setup.names, isComputerTurn());
-  if (hint) statusLine.textContent = hintText(hint, hint.from && game.pieceAt(hint.from).type);
-  hintButton.hidden = !setup.human; // בשני שחקנים אין רמזים
+  if (hint && !setup.learn) statusLine.textContent = hintText(hint, hint.from && game.pieceAt(hint.from).type);
+  // בשני שחקנים אין רמזים, ובמצב לימוד הם בתיבת המורה
+  hintButton.hidden = !setup.human || Boolean(setup.learn);
   hintButton.disabled = !canHint();
+  drawLesson(status);
   undoButton.disabled = !canUndo(game, setup.human);
   statusLine.classList.toggle('check', status.check && !status.over);
   statusLine.classList.toggle('over', status.over);
   fitStatus();
+}
+
+function drawLesson(status) {
+  lessonBox.hidden = !setup.learn;
+  if (!setup.learn) return;
+  const view = lessonView({
+    over: status.over, computerTurn: isComputerTurn(), hint, lesson, revealed,
+  });
+  const [text, button] = lessonBox.children;
+  // רק כשהטקסט באמת השתנה, כדי שקורא מסך לא יחזור עליו
+  if (text.textContent !== view.text) text.textContent = view.text;
+  button.textContent = view.button;
+  button.hidden = !view.button;
 }
 
 // שמות ארוכים: מקטינים את הגופן במקום לחתוך את ההודעה
@@ -215,7 +253,12 @@ function saveGame() {
 }
 
 function savePrefs() {
-  storage.savePrefs({ showMoves: settings.showMoves, rotateBoard: settings.rotateBoard, muted });
+  storage.savePrefs({
+    showMoves: settings.showMoves,
+    rotateBoard: settings.rotateBoard,
+    muted,
+    learn: learnSwitch.checked,
+  });
 }
 
 function showGame(visible) {
@@ -244,6 +287,7 @@ for (const button of soundButtons) {
 }
 
 hintButton.addEventListener('click', showHint);
+lessonBox.querySelector('button').addEventListener('click', showHint);
 
 // עובד גם כשהמחשב חושב, וגם אחרי סוף המשחק
 undoButton.addEventListener('click', () => {
@@ -253,12 +297,14 @@ undoButton.addEventListener('click', () => {
   selected = null;
   render();
   saveGame();
+  if (setup.learn) findHint();
 });
 
 document.getElementById('home-new-game').addEventListener('click', async () => {
   if (canResume() && (await openDialog(newGameDialog)) !== 'yes') return;
   const chosen = await askSetup(setupDialog);
   if (!chosen) return; // ביטלו, והמשחק הקודם עדיין שמור
+  savePrefs(); // גם מצב הלימוד נזכר לפעם הבאה
   const time = chosen.minutes * 60_000;
   openGame(new Game(), chosen, time ? { w: time, b: time } : null);
   enterGame();
