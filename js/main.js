@@ -1,5 +1,18 @@
 import { Game } from './game.js';
-import { drawBoard } from './board.js';
+import { createBoard } from './board.js';
+import { tap } from './tap.js';
 
 const game = new Game();
-drawBoard(document.getElementById('board'), game);
+let selected = null;
+
+const render = createBoard(document.getElementById('board'), (square) => {
+  const result = tap(game, selected, square);
+  selected = result.selected;
+  if (result.move) {
+    const { from, to } = result.move;
+    game.move(from, to, 'q'); // זמני: הכתרה תמיד למלכה, עד שיהיה חלון בחירה
+  }
+  render(game, selected);
+});
+
+render(game, selected);

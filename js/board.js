@@ -21,28 +21,52 @@ function label(kind, text) {
   return span;
 }
 
-export function drawBoard(container, game) {
-  container.replaceChildren(...SQUARES.map((square) => {
+// בונה את 64 המשבצות פעם אחת, ומחזיר פונקציה שמעדכנת אותן בכל שינוי.
+// onTap נקראת עם שם המשבצת שנגעו בה.
+export function createBoard(container, onTap) {
+  const buttons = new Map(SQUARES.map((square) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `square ${isDark(square) ? 'dark' : 'light'}`;
     button.dataset.square = square;
-
-    const piece = game.pieceAt(square);
-    button.ariaLabel = piece
-      ? `${square}, ${PIECE_NAMES[piece.type]} ${COLOR_NAMES[piece.color]}`
-      : `${square}, ריק`;
-    if (piece) {
-      const img = document.createElement('img');
-      img.src = `pieces/${piece.color}${piece.type}.webp`;
-      img.alt = '';
-      img.className = piece.color;
-      img.draggable = false;
-      button.append(img);
-    }
-
+    button.addEventListener('click', () => onTap(square));
     if (square[0] === 'a') button.append(label('rank', square[1]));
     if (square[1] === '1') button.append(label('file', square[0]));
-    return button;
+    return [square, button];
   }));
+  container.replaceChildren(...buttons.values());
+
+  return function render(game, selected) {
+    const targets = new Map(
+      (selected ? game.legalMoves(selected) : []).map((move) => [move.to, move]),
+    );
+    for (const [square, button] of buttons) {
+      const piece = game.pieceAt(square);
+      const target = targets.get(square);
+      drawPiece(button, piece);
+      button.classList.toggle('selected', square === selected);
+      button.classList.toggle('target', Boolean(target) && !target.capture);
+      button.classList.toggle('capture', Boolean(target?.capture));
+      button.ariaPressed = String(square === selected);
+      button.ariaLabel = [
+        square,
+        piece ? `${PIECE_NAMES[piece.type]} ${COLOR_NAMES[piece.color]}` : 'ריק',
+        target && (target.capture ? 'אפשר להכות' : 'אפשר לזוז לכאן'),
+      ].filter(Boolean).join(', ');
+    }
+  };
+}
+
+function drawPiece(button, piece) {
+  const name = piece ? piece.color + piece.type : '';
+  if ((button.dataset.piece ?? '') === name) return; // הכלי לא השתנה
+  button.dataset.piece = name;
+  button.querySelector('img')?.remove();
+  if (!piece) return;
+  const img = document.createElement('img');
+  img.src = `pieces/${name}.webp`;
+  img.alt = '';
+  img.className = piece.color;
+  img.draggable = false;
+  button.prepend(img);
 }
