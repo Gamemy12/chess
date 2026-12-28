@@ -6,7 +6,7 @@ import { PIECE_NAMES } from './board.js';
 const COLORS = { w: 'לבן', b: 'שחור' };
 
 // התווים הנסתרים שומרים על סדר נכון כששם באנגלית מופיע בתוך משפט בעברית
-const isolate = (name) => `\u2068${name}\u2069`;
+export const isolate = (name) => `\u2068${name}\u2069`;
 
 export function statusText(status, turn, names = {}, thinking = false) {
   const full = (color) => (names[color]
