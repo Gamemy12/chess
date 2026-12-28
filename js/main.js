@@ -9,6 +9,7 @@ import { lessonView, prepareFeedback, prepareLesson } from './lesson.js';
 import { hintText, statusText } from './messages.js';
 import { saveForOffline } from './offline.js';
 import { askPromotion } from './promotion.js';
+import { connectPuzzles } from './puzzle-screen.js';
 import { connectSettings } from './settings.js';
 import { askSetup } from './setup.js';
 import { createStorage } from './storage.js';
@@ -318,6 +319,16 @@ function showGame(visible) {
 for (const button of document.querySelectorAll('.open-settings')) {
   button.addEventListener('click', () => openDialog(settingsDialog));
 }
+
+const openPuzzle = connectPuzzles(document.getElementById('puzzle'), promotionDialog, {
+  showMoves: () => settings.showMoves,
+  playSound: (name) => { if (!muted) play(name); },
+  onExit: () => { homeScreen.hidden = false; },
+});
+document.getElementById('open-journey').addEventListener('click', () => {
+  homeScreen.hidden = true;
+  openPuzzle(0, 0);
+});
 
 connectHelp(document.getElementById('open-help'), document.getElementById('help'));
 
