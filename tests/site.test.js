@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, normalize } from 'node:path';
+import { currentVersion, savedFiles } from '../tools/version.js';
 
 const root = join(import.meta.dirname, '..');
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -54,4 +55,21 @@ test('אפליקציה: ב-manifest יש כל מה שצריך להתקנה, וה
   }
   const regular = app.icons.filter((icon) => !icon.purpose).map((icon) => icon.sizes);
   assert.deepEqual(regular, ['192x192', '512x512']); // שני הגדלים ש-Chrome דורש
+});
+
+test('בלי אינטרנט: כל קובץ שהמשחק צריך נמצא ברשימה של sw.js', () => {
+  const dir = (name) => readdirSync(join(root, name)).map((file) => `${name}/${file}`);
+  // לא נשמרים: תמונות שרק מערכת הטלפון או וואטסאפ מבקשים
+  const skipped = ['apple-touch-icon.png', 'icon-512.png', 'icon-maskable.png', 'share.jpg'];
+  const needed = [
+    './', 'manifest.webmanifest', 'vendor/chess.js',
+    ...dir('css'), ...dir('js'), ...dir('pieces'),
+    ...dir('images').filter((file) => !skipped.includes(file.slice('images/'.length))),
+  ];
+  assert.deepEqual(savedFiles().toSorted(), needed.toSorted());
+});
+
+test('בלי אינטרנט: מספר הגרסה ב-sw.js מתאים לקבצים', () => {
+  const version = read('sw.js').match(/const VERSION = '(.*?)';/)[1];
+  assert.equal(version, currentVersion(), 'המשחק השתנה. צריך להריץ: npm run version');
 });
