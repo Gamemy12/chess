@@ -9,16 +9,27 @@
 <body>
   <header>
     <h1>שחמט</h1>
+    <p id="status" role="status"></p>
   </header>
   <main>
     <!-- הלוח תמיד משמאל לימין, גם כשהדף בעברית -->
     <div id="board" dir="ltr" role="group" aria-label="לוח שחמט"></div>
+    <button type="button" id="new-game">משחק חדש</button>
   </main>
 
   <dialog id="promotion" aria-labelledby="promotion-title">
     <h2 id="promotion-title">במה להחליף את הרגלי?</h2>
     <div class="choices"></div>
     <button type="button" class="cancel">ביטול</button>
+  </dialog>
+
+  <dialog id="new-game-confirm" aria-labelledby="new-game-title">
+    <h2 id="new-game-title">להתחיל משחק חדש?</h2>
+    <p>המשחק הנוכחי יימחק.</p>
+    <div class="answers">
+      <button type="button" value="yes">משחק חדש</button>
+      <button type="button" value="">להמשיך לשחק</button>
+    </div>
   </dialog>
 
   <script type="module" src="js/main.js"></script>

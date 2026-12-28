@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game } from '../js/game.js';
+import { statusText } from '../js/messages.js';
+
+// כל הודעה נבדקת מעמדה אמיתית, ולא מסטטוס שהומצא לבדיקה
+const cases = [
+  ['פתיחה', undefined, '', 'תור הלבן'],
+  ['תור השחור', undefined, 'e2e4', 'תור השחור'],
+  ['שח', '4k3/8/8/8/8/8/8/R3K3 w - - 0 1', 'a1a8', 'שח! תור השחור'],
+  ['מט, הלבן ניצח', '7k/8/6K1/8/8/8/8/R7 w - - 0 1', 'a1a8', 'מט! הלבן ניצח'],
+  ['מט, השחור ניצח', undefined, 'f2f3 e7e5 g2g4 d8h4', 'מט! השחור ניצח'],
+  ['פט לשחור', '7k/8/6K1/8/8/8/8/5Q2 w - - 0 1', 'f1f7', 'תיקו: פט, לשחור אין מהלך חוקי'],
+  ['פט ללבן', '5q2/8/8/8/8/6k1/8/7K b - - 0 1', 'f8f2', 'תיקו: פט, ללבן אין מהלך חוקי'],
+  ['חוסר בכלים', '7k/8/8/8/8/8/1r6/K7 w - - 0 1', 'a1b2', 'תיקו: אין מספיק כלים לתת מט'],
+  ['חזרה משולשת', undefined, 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8', 'תיקו: אותה עמדה חזרה 3 פעמים'],
+  ['50 מהלכים', '7k/8/8/8/8/8/8/K6R w - - 99 80', 'a1b1', 'תיקו: 50 מהלכים בלי הכאה או רגלי'],
+];
+
+for (const [name, fen, moves, expected] of cases) {
+  test(`הודעה: ${name}`, () => {
+    const game = new Game(fen);
+    for (const m of moves.split(' ').filter(Boolean)) {
+      assert.equal(game.move(m.slice(0, 2), m.slice(2, 4)), true, m);
+    }
+    assert.equal(statusText(game.status(), game.turn), expected);
+  });
+}
