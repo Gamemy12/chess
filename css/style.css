@@ -23,7 +23,7 @@ body {
 
 /* מסך הפתיחה: הכותרת והכלים בתמונה, הכפתור בקוד */
 #home {
-  --below: 186px; /* הגובה של מה שמתחת לתמונה */
+  --below: 194px; /* הגובה של מה שמתחת לתמונה */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -44,7 +44,7 @@ body {
 }
 
 /* השוליים נמוגים אל הרקע, כדי שלא יראו קו חיתוך */
-#home img {
+#home > img {
   display: block;
   width: min(100%, 640px, (100dvh - var(--below)) * 0.768);
   height: auto;
@@ -87,22 +87,36 @@ body {
 }
 
 #home:has(#resume:not([hidden])) {
-  --below: 250px;
+  --below: 258px;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
   #home {
     flex-direction: row;
-    gap: 32px;
+    gap: 16px;
     padding: 0 16px;
   }
 
-  #home img {
+  #home > img {
     width: min(50%, 100dvh * 0.768);
+    min-width: 0;
   }
 
   .home-buttons {
-    width: 240px;
+    flex: none;
+    width: 220px;
+  }
+
+  /* "איך משחקים?" בשורה משלו, והרמקול וגלגל השיניים מתחתיו */
+  .icons {
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 172px;
+  }
+
+  #open-help {
+    order: -1;
   }
 }
 
@@ -119,7 +133,8 @@ body {
 
 .icons {
   display: flex;
-  gap: 40px;
+  align-items: center;
+  gap: 16px;
 }
 
 /* הרמקול: גלים כשיש צליל, איקס כשמושתק */
@@ -141,6 +156,22 @@ body {
   background: none;
   color: #e6bd5a;
   touch-action: manipulation;
+}
+
+.icons #open-help {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: 56px;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#open-help img {
+  width: 56px;
+  height: 56px;
 }
 
 header {
@@ -419,6 +450,7 @@ dialog button {
 }
 
 .home-buttons button:focus-visible,
+#open-help:focus-visible,
 dialog input:focus-visible,
 .open-settings:focus-visible,
 .toggle-sound:focus-visible,
@@ -543,4 +575,32 @@ dialog button:focus-visible {
 #settings button {
   width: 100%;
   margin-top: 16px;
+}
+
+/* הסרטון "איך משחקים?": כמה שיותר גדול, ותמיד עם מקום לכפתור הסגירה */
+#help {
+  width: fit-content;
+  max-width: 100%;
+  max-height: 100dvh;
+  padding: 10px;
+  background: #171110;
+  color: #f1dfc7;
+}
+
+#help video {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: min(calc(100dvh - 90px), 1280px);
+  margin: 0 auto 10px;
+  object-fit: contain;
+}
+
+#help .error {
+  max-width: 300px;
+  padding: 24px 12px;
+}
+
+#help button {
+  width: 100%;
 }

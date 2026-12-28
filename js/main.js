@@ -4,6 +4,7 @@ import { Clock } from './clock.js';
 import { createClockView } from './clock-view.js';
 import { Computer } from './computer.js';
 import { openDialog } from './dialog.js';
+import { connectHelp } from './help.js';
 import { statusText } from './messages.js';
 import { askPromotion } from './promotion.js';
 import { connectSettings } from './settings.js';
@@ -178,6 +179,8 @@ function showGame(visible) {
 for (const button of document.querySelectorAll('.open-settings')) {
   button.addEventListener('click', () => openDialog(settingsDialog));
 }
+
+connectHelp(document.getElementById('open-help'), document.getElementById('help'));
 
 // יש כפתור רמקול בכל אחד משני המסכים, ושניהם מראים אותו מצב
 const soundButtons = document.querySelectorAll('.toggle-sound');
