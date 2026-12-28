@@ -10,8 +10,9 @@ const SHOW_WRONG = 1500; // כמה זמן המהלך השגוי נשאר על ה
 const TITLES = { hint: 'רמז:', wrong: 'לא הפעם.', solved: 'כל הכבוד!' };
 
 // showMoves: פונקציה שמחזירה אם לסמן מהלכים. playSound: מנגנת צליל, אם לא מושתק.
-// onExit: נקראת כשחוזרים. מחזיר פונקציה שפותחת את המסך בחידה מסוימת.
-export function connectPuzzles(screen, promotionDialog, { showMoves, playSound, onExit }) {
+// progress: ההתקדמות, נשמרת כאן אחרי כל פתרון.
+// onExit: נקראת כשחוזרים למסלול, עם הודעה אם הושלמה רמה. מחזיר פונקציה שפותחת רמה.
+export function connectPuzzles(screen, promotionDialog, { progress, showMoves, playSound, onExit }) {
   const find = (selector) => screen.querySelector(selector);
   const box = find('.lesson');
   const helpButton = find('.help-me');
@@ -20,6 +21,8 @@ export function connectPuzzles(screen, promotionDialog, { showMoves, playSound, 
 
   let level = 0;
   let number = 0;
+  let replay = false; // חוזרים על רמה שכבר הושלמה
+  let saved = true;
   let attempt = null;
   let selected = null;
   let timer = null;
@@ -39,6 +42,7 @@ export function connectPuzzles(screen, promotionDialog, { showMoves, playSound, 
     const { game } = attempt;
     const capture = game.legalMoves(move.from).find(({ to }) => to === move.to).capture;
     attempt.play(move);
+    if (attempt.solved) saved = progress.record(LEVELS[level].puzzles[number], attempt.stars);
     playSound(attempt.solved ? 'end' : soundFor({}, capture));
     if (attempt.wrong) {
       timer = setTimeout(() => {
@@ -75,17 +79,17 @@ export function connectPuzzles(screen, promotionDialog, { showMoves, playSound, 
     helpButton.hidden = !attempt.canHint;
     helpButton.textContent = attempt.hinted ? 'הראה לי את המהלך' : 'רמז';
     nextButton.hidden = !solved;
-    nextButton.textContent = nextLabel();
+    nextButton.textContent = solved && nextNumber() === null ? 'סיום הרמה' : 'לחידה הבאה';
   }
 
-  function nextLabel() {
-    if (number + 1 < LEVELS[level].puzzles.length) return 'לחידה הבאה';
-    return level + 1 < LEVELS.length ? 'לרמה הבאה' : 'סיום';
+  // החידה הבאה, או null אם הרמה נגמרה
+  function nextNumber() {
+    if (!replay) return progress.isDone(level) ? null : progress.resumeAt(level);
+    return number + 1 < LEVELS[level].puzzles.length ? number + 1 : null;
   }
 
-  function open(newLevel, newNumber) {
+  function open(newNumber) {
     clearTimeout(timer);
-    level = newLevel;
     number = newNumber;
     attempt = new Attempt(LEVELS[level].puzzles[number]);
     selected = null;
@@ -94,13 +98,21 @@ export function connectPuzzles(screen, promotionDialog, { showMoves, playSound, 
     scrollTo(0, 0);
   }
 
-  function close() {
+  function close(message) {
     clearTimeout(timer);
     screen.hidden = true;
-    onExit();
+    onExit(saved ? message : 'הטלפון חוסם שמירה, ולכן ההתקדמות תימחק כשתצא מהמשחק.');
   }
 
-  find('.back').addEventListener('click', close);
+  // מה אומרים במסלול אחרי שהרמה הושלמה
+  function doneMessage() {
+    const next = LEVELS[level + 1];
+    if (replay) return `סיימת שוב את רמת ${LEVELS[level].name}.`;
+    if (next) return `כל הכבוד! סיימת את רמת ${LEVELS[level].name}, ורמת ${next.name} נפתחה.`;
+    return 'כל הכבוד! סיימת את כל הרמות. רמות חדשות יגיעו בקרוב.';
+  }
+
+  find('.back').addEventListener('click', () => close());
   helpButton.addEventListener('click', () => {
     clearTimeout(timer);
     selected = null;
@@ -108,10 +120,15 @@ export function connectPuzzles(screen, promotionDialog, { showMoves, playSound, 
     render();
   });
   nextButton.addEventListener('click', () => {
-    if (number + 1 < LEVELS[level].puzzles.length) open(level, number + 1);
-    else if (level + 1 < LEVELS.length) open(level + 1, 0);
-    else close();
+    const next = nextNumber();
+    if (next === null) close(doneMessage());
+    else open(next);
   });
 
-  return open;
+  // ממשיכים מהמקום שבו עצרו ברמה
+  return (newLevel) => {
+    level = newLevel;
+    replay = progress.isDone(level);
+    open(progress.resumeAt(level));
+  };
 }

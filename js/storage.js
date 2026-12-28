@@ -5,6 +5,7 @@ import { Game } from './game.js';
 
 const GAME_KEY = 'chess:game';
 const PREFS_KEY = 'chess:prefs';
+const JOURNEY_KEY = 'chess:journey';
 const VERSION = 1; // להעלות אם צורת המידע משתנה. מידע מגרסה אחרת לא נטען
 
 // store ניתן להחלפה בבדיקות
@@ -61,6 +62,17 @@ export function createStorage(store = deviceStore()) {
     loadPrefs() {
       const entries = Object.entries(load(PREFS_KEY)?.prefs ?? {});
       return Object.fromEntries(entries.filter(([, value]) => typeof value === 'boolean'));
+    },
+
+    // הכוכבים במסע האתגרים: { מזהה חידה: 1 עד 3 }. נשמרים בנפרד מהמשחק
+    saveProgress(stars) {
+      return save(JOURNEY_KEY, { stars });
+    },
+
+    // תמיד מחזיר אובייקט. ערכים לא תקינים לא נטענים
+    loadProgress() {
+      const entries = Object.entries(load(JOURNEY_KEY)?.stars ?? {});
+      return Object.fromEntries(entries.filter(([, count]) => [1, 2, 3].includes(count)));
     },
   };
 }

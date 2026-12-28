@@ -306,8 +306,104 @@ main:has(.lesson:not([hidden])) {
   color: inherit;
 }
 
+/* מסך המסלול: שחור וזהב, כמו מסך הפתיחה */
+#journey {
+  min-height: 100dvh;
+  padding-bottom: 12px;
+  background: #110908;
+  color: #f1dfc7;
+}
+
+#journey header .back {
+  border-color: #e9c768;
+  background: none;
+  color: #e9c768;
+}
+
+#journey h1 {
+  color: #e9c768;
+}
+
+#journey .news {
+  max-width: 500px;
+  margin: 4px auto 8px;
+  padding: 0 12px;
+  color: #f6d98a;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.levels {
+  display: grid;
+  gap: 6px;
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 4px 12px 0;
+  list-style: none;
+}
+
+/* שורה לכל רמה: השם והמצב למעלה, הנושא וההתקדמות מתחת */
+.levels button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  width: 100%;
+  padding: 5px 12px;
+  border: 1px solid #6d5a35;
+  border-radius: 8px;
+  background: #1f1411;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: start;
+  touch-action: manipulation;
+}
+
+.levels .level-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.levels .level-state {
+  align-self: center;
+  font-weight: 700;
+}
+
+.levels .topic,
+.levels .count {
+  grid-column: 1 / -1;
+}
+
+.levels .count,
+.levels [data-state='done'] .level-state {
+  color: #e9c768;
+}
+
+/* הרמה שבה נמצאים עכשיו */
+.levels [data-state='open'] {
+  border: 2px solid #e9c768;
+  background: #33231a;
+}
+
+.levels [data-state='open'] .level-state {
+  padding: 2px 12px;
+  border-radius: 14px;
+  background: #e9c768;
+  color: #1c0f08;
+}
+
+.levels [data-state='locked'] {
+  color: #b5a596;
+}
+
+.levels button:focus-visible {
+  outline: 3px solid #7aa7ff;
+}
+
 /* מסך החידה */
-#puzzle header {
+:is(#puzzle, #journey) header {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -315,18 +411,18 @@ main:has(.lesson:not([hidden])) {
   padding: 0 8px;
 }
 
-#puzzle h1 {
+:is(#puzzle, #journey) h1 {
   flex: 1;
   font-size: 19px;
 }
 
 /* רווח מהצד השני, כדי שהכותרת תישאר באמצע */
-#puzzle header::after {
+:is(#puzzle, #journey) header::after {
   width: 72px;
   content: '';
 }
 
-#puzzle .back {
+:is(#puzzle, #journey) .back {
   width: 72px;
   min-height: 44px;
   border: 1px solid #5a463a;
@@ -630,7 +726,7 @@ dialog input:focus-visible,
 .toggle-sound:focus-visible,
 #hint:focus-visible,
 .lesson button:focus-visible,
-#puzzle .back:focus-visible,
+:is(#puzzle, #journey) .back:focus-visible,
 #undo:focus-visible,
 #new-game:focus-visible,
 dialog button:focus-visible {
