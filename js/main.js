@@ -1,52 +1,97 @@
 import { Game } from './game.js';
 import { createBoard } from './board.js';
+import { Computer } from './computer.js';
 import { openDialog } from './dialog.js';
 import { statusText } from './messages.js';
-import { askPlayers } from './players.js';
 import { askPromotion } from './promotion.js';
 import { connectSettings } from './settings.js';
+import { askSetup } from './setup.js';
+import { canUndo, undoTurn } from './undo.js';
 import { play, soundFor } from './sound.js';
 import { tap } from './tap.js';
 
 const homeScreen = document.getElementById('home');
 const gameScreen = document.getElementById('game');
 const statusLine = document.getElementById('status');
-const playersDialog = document.getElementById('players');
+const undoButton = document.getElementById('undo');
+const setupDialog = document.getElementById('setup');
 const settingsDialog = document.getElementById('settings');
 const promotionDialog = document.getElementById('promotion');
 const newGameDialog = document.getElementById('new-game-confirm');
 
 let game = new Game();
-let names = { w: '', b: '' };
+let setup = { level: null, human: null, names: {} }; // נבחר בחלון "משחק חדש"
 let selected = null;
-let started = false; // האם בוצע מהלך במשחק הנוכחי
 let flipped = false; // האם השחור למטה
 let muted = false;
+
+const computer = new Computer();
+const COMPUTER_DELAY = 600; // גם תשובה מהירה מחכה קצת, כדי שיהיה אפשר לעקוב
+let computerFailed = false;
+let computerTurn = null; // מזהה את התור שהמחשב חושב עליו עכשיו. null אם עצרו אותו
 
 const settings = connectSettings(settingsDialog, render);
 
 const drawBoard = createBoard(document.getElementById('board'), async (square) => {
+  if (isComputerTurn()) return; // אי אפשר להזיז את הכלים של המחשב
   const result = tap(game, selected, square);
-  if (result.move) {
-    const { from, to, promotion, capture } = result.move;
-    const piece = promotion ? await askPromotion(promotionDialog, game.turn) : undefined;
-    // piece הוא null אם ביטלו את ההכתרה, ואז הרגלי נשאר במקומו
-    if (piece !== null && game.move(from, to, piece)) {
-      started = true;
-      if (!muted) play(soundFor(game.status(), capture));
-    }
-  }
+  let piece;
+  if (result.move?.promotion) piece = await askPromotion(promotionDialog, game.turn);
   selected = result.selected;
-  render();
+  // piece הוא null אם ביטלו את ההכתרה, ואז הרגלי נשאר במקומו
+  if (result.move && piece !== null) playMove({ ...result.move, promotion: piece });
+  else render();
 });
+
+function isComputerTurn() {
+  return setup.human !== null && game.turn !== setup.human && !game.status().over;
+}
+
+// מבצע מהלך של שחקן או של המחשב, ומעביר את התור
+function playMove({ from, to, promotion }) {
+  const capture = game.legalMoves(from).find((move) => move.to === to)?.capture;
+  if (!game.move(from, to, promotion)) throw new Error(`מהלך לא חוקי: ${from}-${to}`);
+  if (!muted) play(soundFor(game.status(), capture));
+  render();
+  playComputerTurn();
+}
+
+async function playComputerTurn() {
+  if (!isComputerTurn()) return;
+  const turn = Symbol('turn');
+  computerTurn = turn;
+  try {
+    const [move] = await Promise.all([
+      computer.think(game.pgn, setup.level),
+      new Promise((resolve) => { setTimeout(resolve, COMPUTER_DELAY); }),
+    ]);
+    if (move && computerTurn === turn) playMove(move);
+  } catch (error) {
+    console.error(error);
+    if (computerTurn !== turn) return;
+    computerFailed = true;
+    render();
+  }
+}
+
+// עוצר את המחשב, גם באמצע חשיבה וגם בהשהיה שאחריה
+function stopComputer() {
+  computerTurn = null;
+  computer.cancel();
+}
 
 function render() {
   const status = game.status();
+  // נגד המחשב הלוח תמיד בצד של השחקן. בשניים הוא מסתובב רק אם ביקשו בהגדרות.
   // בסוף המשחק הלוח נשאר כמו שהוא, כדי שאפשר יהיה להסתכל על העמדה
-  if (!settings.rotateBoard) flipped = false;
+  if (setup.human) flipped = setup.human === 'b';
+  else if (!settings.rotateBoard) flipped = false;
   else if (!status.over) flipped = game.turn === 'b';
   drawBoard(game, selected, { showMoves: settings.showMoves, flipped });
-  statusLine.textContent = statusText(status, game.turn, names);
+  statusLine.textContent = computerFailed
+    ? 'תקלה: המחשב לא הצליח לשחק'
+    : statusText(status, game.turn, setup.names, isComputerTurn());
+  undoButton.disabled = !canUndo(game, setup.human);
   statusLine.classList.toggle('check', status.check && !status.over);
   statusLine.classList.toggle('over', status.over);
 }
@@ -71,19 +116,30 @@ for (const button of soundButtons) {
   });
 }
 
+// עובד גם כשהמחשב חושב, וגם אחרי סוף המשחק
+undoButton.addEventListener('click', () => {
+  stopComputer();
+  computerFailed = false;
+  undoTurn(game, setup.human);
+  selected = null;
+  render();
+});
+
 document.getElementById('home-new-game').addEventListener('click', async () => {
-  const players = await askPlayers(playersDialog);
-  if (!players) return;
-  names = players;
+  const chosen = await askSetup(setupDialog);
+  if (!chosen) return;
+  setup = chosen;
   game = new Game();
   selected = null;
-  started = false;
+  computerFailed = false;
   render();
   showGame(true);
+  playComputerTurn(); // אם המחשב לבן, הוא פותח
 });
 
 document.getElementById('new-game').addEventListener('click', async () => {
   // באמצע משחק שואלים קודם, כדי שנגיעה בטעות לא תמחק אותו
-  if (started && !game.status().over && (await openDialog(newGameDialog)) !== 'yes') return;
+  if (game.moveCount > 0 && !game.status().over && (await openDialog(newGameDialog)) !== 'yes') return;
+  stopComputer();
   showGame(false);
 });

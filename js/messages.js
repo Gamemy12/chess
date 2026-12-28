@@ -1,11 +1,12 @@
 // ההודעה שמופיעה מעל הלוח.
 // status מגיע מ-game.status(), turn הוא מי שתורו, names הם { w, b } ויכולים להיות ריקים.
+// thinking: האם המחשב חושב עכשיו.
 const COLORS = { w: 'לבן', b: 'שחור' };
 
 // התווים הנסתרים שומרים על סדר נכון כששם באנגלית מופיע בתוך משפט בעברית
 const isolate = (name) => `\u2068${name}\u2069`;
 
-export function statusText(status, turn, names = {}) {
+export function statusText(status, turn, names = {}, thinking = false) {
   const full = (color) => (names[color]
     ? `${isolate(names[color])} (${COLORS[color]})`
     : `ה${COLORS[color]}`);
@@ -16,7 +17,9 @@ export function statusText(status, turn, names = {}) {
         ? `מט! הניצחון של ${full(status.winner)}`
         : `מט! ${full(status.winner)} ניצח`;
     case 'stalemate':
-      return `תיקו: פט, ל${names[turn] ? isolate(names[turn]) : COLORS[turn]} אין מהלך חוקי`;
+      return names[turn]
+        ? `תיקו: פט, ${isolate(names[turn])} בלי מהלך חוקי`
+        : `תיקו: פט, ל${COLORS[turn]} אין מהלך חוקי`;
     case 'insufficient':
       return 'תיקו: אין מספיק כלים לתת מט';
     case 'threefold':
@@ -24,6 +27,6 @@ export function statusText(status, turn, names = {}) {
     case 'fifty':
       return 'תיקו: 50 מהלכים בלי הכאה או רגלי';
     default:
-      return `${status.check ? 'שח! ' : ''}תור ${full(turn)}`;
+      return (status.check ? 'שח! ' : '') + (thinking ? 'המחשב חושב...' : `תור ${full(turn)}`);
   }
 }

@@ -235,7 +235,16 @@ img.w {
   outline-offset: -3px;
 }
 
-.square.selected {
+/* המהלך האחרון: מאיפה ולאן */
+.square.last.light {
+  background: #ead08a;
+}
+
+.square.last.dark {
+  background: #ab9048;
+}
+
+.square.selected.selected {
   background: #e3b64a;
 }
 
@@ -289,13 +298,32 @@ dialog h2 {
   margin: 16px;
 }
 
+#undo,
 #new-game {
-  min-width: 160px;
+  flex: 0 1 130px;
+  padding: 0 4px;
+}
+
+/* במסך צר במיוחד מצמצמים רווחים, כדי שכל הכפתורים יישארו גדולים מספיק לאצבע */
+@media (max-width: 340px) {
+  .actions {
+    gap: 4px;
+  }
+
+  #undo,
+  #new-game {
+    padding: 0;
+  }
+}
+
+#undo:disabled {
+  opacity: 0.5;
 }
 
 .actions .open-settings,
 .actions .toggle-sound {
-  width: 52px;
+  flex: none;
+  width: 44px;
   padding: 0;
 }
 
@@ -329,6 +357,7 @@ dialog button {
 dialog input:focus-visible,
 .open-settings:focus-visible,
 .toggle-sound:focus-visible,
+#undo:focus-visible,
 #new-game:focus-visible,
 dialog button:focus-visible {
   outline: 3px solid #1d4ed8;
@@ -356,15 +385,15 @@ dialog button:focus-visible {
   margin-top: 12px;
 }
 
-/* חלון השחקנים */
-#players label {
+/* חלון "משחק חדש" */
+.field {
   display: block;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   font-weight: 700;
   text-align: start;
 }
 
-#players input {
+.name {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -375,6 +404,50 @@ dialog button:focus-visible {
   color: inherit;
   font: inherit;
   font-weight: 400;
+}
+
+/* בחירה אחת מתוך כמה, נראית כשורת כפתורים */
+.segments {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.segments legend {
+  padding: 0;
+  font-weight: 700;
+  text-align: start;
+}
+
+.segments label {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid #5a463a;
+  border-radius: 6px;
+  background: #fbf3e6;
+  touch-action: manipulation;
+}
+
+.segments label:has(:checked) {
+  background: #3a2a20;
+  color: #f6d98a;
+  font-weight: 700;
+}
+
+.segments label:has(:focus-visible) {
+  outline: 3px solid #1d4ed8;
+}
+
+.segments input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
 }
 
 #swap-names {

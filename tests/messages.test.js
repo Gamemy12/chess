@@ -31,7 +31,7 @@ const NAMES = { w: 'דנה', b: 'Tom' };
 const named = [
   ['תור', undefined, 'e2e4', 'תור \u2068Tom\u2069 (שחור)'],
   ['מט', undefined, 'f2f3 e7e5 g2g4 d8h4', 'מט! הניצחון של \u2068Tom\u2069 (שחור)'],
-  ['פט', '5q2/8/8/8/8/6k1/8/7K b - - 0 1', 'f8f2', 'תיקו: פט, ל\u2068דנה\u2069 אין מהלך חוקי'],
+  ['פט', '5q2/8/8/8/8/6k1/8/7K b - - 0 1', 'f8f2', 'תיקו: פט, \u2068דנה\u2069 בלי מהלך חוקי'],
 ];
 
 for (const [name, fen, moves, expected] of named) {
@@ -45,4 +45,16 @@ for (const [name, fen, moves, expected] of named) {
 test('הודעה: שם רק לשחקן אחד', () => {
   const game = new Game();
   assert.equal(statusText(game.status(), game.turn, { w: '', b: 'Tom' }), 'תור הלבן');
+});
+
+test('הודעה: המחשב חושב, גם כשהוא בשח, אבל לא אחרי הסוף', () => {
+  const names = { w: '', b: 'המחשב' };
+  const game = new Game('4k3/8/8/8/8/8/8/R3K3 w - - 0 1');
+  game.move('a1', 'b1');
+  assert.equal(statusText(game.status(), 'b', names, true), 'המחשב חושב...');
+  game.undo();
+  game.move('a1', 'a8');
+  assert.equal(statusText(game.status(), 'b', names, true), 'שח! המחשב חושב...');
+  const over = new Game('R6k/8/6K1/8/8/8/8/8 b - - 0 1');
+  assert.equal(statusText(over.status(), 'b', names, true), 'מט! הלבן ניצח');
 });
