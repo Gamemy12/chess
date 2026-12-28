@@ -219,7 +219,7 @@ main {
 }
 
 main:has(#lesson:not([hidden])) {
-  --around: 312px;
+  --around: 354px;
 }
 
 /* במצב לימוד במסך נמוך מוותרים על הכותרת, כדי שהלוח יישאר גדול */
@@ -229,7 +229,16 @@ main:has(#lesson:not([hidden])) {
   }
 
   main:has(#lesson:not([hidden])) {
-    --around: 268px;
+    --around: 292px;
+  }
+
+  #game:has(#lesson:not([hidden])) header {
+    padding: 4px 8px;
+  }
+
+  #lesson ~ .actions {
+    margin-top: 14px;
+    margin-bottom: 8px;
   }
 }
 
@@ -241,14 +250,36 @@ main:has(#lesson:not([hidden])) {
   justify-content: center;
   gap: 6px;
   width: var(--board-size);
-  min-height: 96px;
+  min-height: 146px;
   margin: 8px auto -8px;
   padding: 6px 10px;
-  border-inline-start: 5px solid #2f6da8;
+  border-inline-start: 6px solid #2f6da8;
   border-radius: 6px;
   background: #fbf3e6;
   font-size: 15px;
   line-height: 1.35;
+}
+
+/* הצבע רק מחזק את מה שכתוב בכותרת המשוב */
+#lesson[data-rating='good'] {
+  border-color: #2c7a46;
+}
+
+#lesson[data-rating='ok'] {
+  border-color: #b98a1d;
+}
+
+#lesson[data-rating='mistake'] {
+  border-color: #b3401e;
+}
+
+#lesson .buttons {
+  display: flex;
+  gap: 8px;
+}
+
+#lesson .buttons:empty {
+  display: none;
 }
 
 #lesson p {
@@ -266,6 +297,12 @@ main:has(#lesson:not([hidden])) {
   font: inherit;
   font-weight: 700;
   touch-action: manipulation;
+}
+
+#lesson button[data-action='continue'] {
+  border: 1px solid #5a463a;
+  background: none;
+  color: inherit;
 }
 
 main:has(.clock:not([hidden])) {

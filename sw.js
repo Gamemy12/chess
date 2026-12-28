@@ -2,7 +2,7 @@
 // הדפדפן מריץ את הקובץ הזה ברקע, בנפרד מהדף.
 
 // משתנה עם כל שינוי במשחק. לא כותבים ידנית: npm run version
-const VERSION = 'ae3107ecb3';
+const VERSION = 'cd0372eef9';
 const PREFIX = 'chess-';
 const CACHE = PREFIX + VERSION;
 

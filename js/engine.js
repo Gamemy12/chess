@@ -176,8 +176,14 @@ export function chooseMove(chess, level, random = Math.random, timeUp = () => fa
 // משווה מהלך שהשחקן ביצע למהלך הטוב ביותר, באותו עומק חיפוש.
 // chess הוא העמדה שלפני המהלך. loss: כמה הפסידו (100 = רגלי). score: מצבו של השחקן אחריו.
 // reply: התשובה הטובה של היריב, או null אם המשחק נגמר.
-export function compareMoves(chess, played, random = Math.random, timeUp = () => false) {
-  const best = chooseMove(chess, 'hard', random, timeUp);
+// best: המהלך הטוב ביותר, אם כבר חיפשו אותו בשביל הרמז.
+export function compareMoves(
+  chess,
+  played,
+  random = Math.random,
+  timeUp = () => false,
+  best = chooseMove(chess, 'hard', random, timeUp),
+) {
   const same = ['from', 'to', 'promotion'].every((key) => best[key] === played[key]);
   let result;
   try {

@@ -53,8 +53,9 @@
       <div id="board" dir="ltr" role="group" aria-label="לוח שחמט"></div>
       <div class="clock" id="clock-bottom" hidden><bdi class="player"></bdi><span class="time" role="timer"></span></div>
       <section id="lesson" aria-label="המורה" aria-live="polite" hidden>
-        <p></p>
-        <button type="button"></button>
+        <p class="feedback"><strong></strong> <span></span></p>
+        <p class="text"></p>
+        <div class="buttons"></div>
       </section>
       <div class="actions">
         <button type="button" id="hint" hidden>רמז</button>
@@ -93,7 +94,7 @@
         <input class="name" id="name-human" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="לא חובה">
       </label>
       <label class="switch">
-        <span>מצב לימוד<small>הסבר לכל מהלך, בלי שעון</small></span>
+        <span>מצב לימוד<small>הסבר לפני כל מהלך ומשוב אחריו, בלי שעון</small></span>
         <input type="checkbox" id="learn">
       </label>
     </div>

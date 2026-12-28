@@ -142,6 +142,11 @@ test('השוואה: המהלך הטוב ביותר מפסיד 0, וההשווא�
   assert.equal(chess.pgn(), pgn);
 });
 
+test('השוואה: משתמשת במהלך הטוב שכבר נמצא, ולא מחפשת שוב', () => {
+  const best = parse('g1f3');
+  assert.equal(compareMoves(new Chess(), parse('a2a3'), () => 0.5, undefined, best).best, best);
+});
+
 test('השוואה: נעצרת בזמן, ועדיין מזהה טעות גסה', () => {
   const chess = new Chess('4k3/8/4p3/8/8/8/3Q4/4K3 w - - 0 1');
   const { loss, reply } = compareMoves(chess, parse('d2d5'), () => 0.5, () => true);
