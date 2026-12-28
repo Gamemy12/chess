@@ -7,15 +7,38 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
+  <section id="home">
     <h1>שחמט</h1>
-    <p id="status" role="status"></p>
-  </header>
-  <main>
-    <!-- הלוח תמיד משמאל לימין, גם כשהדף בעברית -->
-    <div id="board" dir="ltr" role="group" aria-label="לוח שחמט"></div>
-    <button type="button" id="new-game">משחק חדש</button>
-  </main>
+    <img src="images/home.webp" width="941" height="1225" alt="">
+    <button type="button" id="home-new-game">משחק חדש</button>
+  </section>
+
+  <div id="game" hidden>
+    <header>
+      <h1>שחמט</h1>
+      <p id="status" role="status"></p>
+    </header>
+    <main>
+      <!-- הלוח תמיד משמאל לימין, גם כשהדף בעברית -->
+      <div id="board" dir="ltr" role="group" aria-label="לוח שחמט"></div>
+      <button type="button" id="new-game">משחק חדש</button>
+    </main>
+  </div>
+
+  <dialog id="players" aria-labelledby="players-title">
+    <h2 id="players-title">מי משחק?</h2>
+    <label>לבן (מתחיל)
+      <input id="name-w" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="שם השחקן">
+    </label>
+    <label>שחור
+      <input id="name-b" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="שם השחקן">
+    </label>
+    <button type="button" id="swap-names">החלפת צבעים</button>
+    <div class="answers">
+      <button type="button" value="start" class="gold" autofocus>התחלת משחק</button>
+      <button type="button" value="">ביטול</button>
+    </div>
+  </dialog>
 
   <dialog id="promotion" aria-labelledby="promotion-title">
     <h2 id="promotion-title">במה להחליף את הרגלי?</h2>

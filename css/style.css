@@ -17,6 +17,76 @@ body {
   font: 17px/1.5 system-ui, sans-serif;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* מסך הפתיחה: הכותרת והכלים בתמונה, הכפתור בקוד */
+#home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 100dvh;
+  padding-bottom: 24px;
+  background: #110908;
+}
+
+/* הכותרת כבר מצוירת בתמונה. זו נשארת בשביל קוראי מסך */
+#home h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* השוליים נמוגים אל הרקע, כדי שלא יראו קו חיתוך */
+#home img {
+  display: block;
+  width: min(100%, 640px, (100dvh - 130px) * 0.768);
+  height: auto;
+  mask:
+    linear-gradient(to bottom, transparent, #000 8%, #000 90%, transparent),
+    linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  mask-composite: intersect;
+}
+
+.gold,
+#home-new-game {
+  border: 1px solid #f8e3a0;
+  background: linear-gradient(#e9c768, #c8983a 55%, #dcb450);
+  color: #1c0f08;
+  font: inherit;
+  font-weight: 700;
+}
+
+#home-new-game {
+  width: min(80%, 340px);
+  min-height: 64px;
+  border-radius: 32px;
+  box-shadow: 0 3px 0 #7d5717, 0 6px 22px #d4a02c55;
+  font-size: 26px;
+  touch-action: manipulation;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #home {
+    flex-direction: row;
+    gap: 32px;
+    padding: 0 16px;
+  }
+
+  #home img {
+    width: min(50%, 100dvh * 0.768);
+  }
+
+  #home-new-game {
+    width: 240px;
+  }
+}
+
 header {
   padding: 12px 8px;
   text-align: center;
@@ -30,6 +100,10 @@ h1 {
 
 #status {
   width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin: 8px auto 0;
   padding: 2px 14px;
   border-radius: 6px;
@@ -188,16 +262,22 @@ dialog p {
 }
 
 #new-game,
+dialog button:not(.gold) {
+  background: #fbf3e6;
+}
+
+#new-game,
 dialog button {
   min-height: 44px;
   border: 1px solid #5a463a;
   border-radius: 6px;
-  background: #fbf3e6;
   color: inherit;
   font: inherit;
   touch-action: manipulation;
 }
 
+#home-new-game:focus-visible,
+dialog input:focus-visible,
 #new-game:focus-visible,
 dialog button:focus-visible {
   outline: 3px solid #1d4ed8;
@@ -223,4 +303,30 @@ dialog button:focus-visible {
 .cancel {
   width: 100%;
   margin-top: 12px;
+}
+
+/* חלון השחקנים */
+#players label {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 700;
+  text-align: start;
+}
+
+#players input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #5a463a;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+#swap-names {
+  width: 100%;
+  margin-bottom: 16px;
 }

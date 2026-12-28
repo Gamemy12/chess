@@ -1,12 +1,22 @@
-// ההודעה שמופיעה מעל הלוח. status מגיע מ-game.status(), ו-turn הוא מי שתורו.
-const PLAYERS = { w: 'הלבן', b: 'השחור' };
+// ההודעה שמופיעה מעל הלוח.
+// status מגיע מ-game.status(), turn הוא מי שתורו, names הם { w, b } ויכולים להיות ריקים.
+const COLORS = { w: 'לבן', b: 'שחור' };
 
-export function statusText(status, turn) {
+// התווים הנסתרים שומרים על סדר נכון כששם באנגלית מופיע בתוך משפט בעברית
+const isolate = (name) => `\u2068${name}\u2069`;
+
+export function statusText(status, turn, names = {}) {
+  const full = (color) => (names[color]
+    ? `${isolate(names[color])} (${COLORS[color]})`
+    : `ה${COLORS[color]}`);
+
   switch (status.reason) {
     case 'checkmate':
-      return `מט! ${PLAYERS[status.winner]} ניצח`;
+      return names[status.winner]
+        ? `מט! הניצחון של ${full(status.winner)}`
+        : `מט! ${full(status.winner)} ניצח`;
     case 'stalemate':
-      return `תיקו: פט, ל${PLAYERS[turn].slice(1)} אין מהלך חוקי`;
+      return `תיקו: פט, ל${names[turn] ? isolate(names[turn]) : COLORS[turn]} אין מהלך חוקי`;
     case 'insufficient':
       return 'תיקו: אין מספיק כלים לתת מט';
     case 'threefold':
@@ -14,6 +24,6 @@ export function statusText(status, turn) {
     case 'fifty':
       return 'תיקו: 50 מהלכים בלי הכאה או רגלי';
     default:
-      return `${status.check ? 'שח! ' : ''}תור ${PLAYERS[turn]}`;
+      return `${status.check ? 'שח! ' : ''}תור ${full(turn)}`;
   }
 }

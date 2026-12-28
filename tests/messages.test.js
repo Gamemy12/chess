@@ -26,3 +26,23 @@ for (const [name, fen, moves, expected] of cases) {
     assert.equal(statusText(game.status(), game.turn), expected);
   });
 }
+
+const NAMES = { w: 'דנה', b: 'Tom' };
+const named = [
+  ['תור', undefined, 'e2e4', 'תור \u2068Tom\u2069 (שחור)'],
+  ['מט', undefined, 'f2f3 e7e5 g2g4 d8h4', 'מט! הניצחון של \u2068Tom\u2069 (שחור)'],
+  ['פט', '5q2/8/8/8/8/6k1/8/7K b - - 0 1', 'f8f2', 'תיקו: פט, ל\u2068דנה\u2069 אין מהלך חוקי'],
+];
+
+for (const [name, fen, moves, expected] of named) {
+  test(`הודעה עם שמות: ${name}`, () => {
+    const game = new Game(fen);
+    for (const m of moves.split(' ')) game.move(m.slice(0, 2), m.slice(2, 4));
+    assert.equal(statusText(game.status(), game.turn, NAMES), expected);
+  });
+}
+
+test('הודעה: שם רק לשחקן אחד', () => {
+  const game = new Game();
+  assert.equal(statusText(game.status(), game.turn, { w: '', b: 'Tom' }), 'תור הלבן');
+});
