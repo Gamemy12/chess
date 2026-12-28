@@ -1,7 +1,8 @@
 // שומר עותק של קובצי המשחק בטלפון, כדי שאפשר יהיה לשחק בלי אינטרנט.
 // הדפדפן מריץ את הקובץ הזה ברקע, בנפרד מהדף.
 
-const VERSION = '1';
+// משתנה עם כל שינוי במשחק. לא כותבים ידנית: npm run version
+const VERSION = '5e6835342e';
 const PREFIX = 'chess-';
 const CACHE = PREFIX + VERSION;
 
@@ -51,9 +52,14 @@ const URLS = new Set(FILES.map((file) => new URL(file, self.location).href));
 // בביקור הראשון מורידים הכול. אם קובץ אחד נכשל, העותק לא נשמר וננסה שוב בביקור הבא
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
+    const responses = await Promise.all([...URLS].map(async (url) => {
+      // reload ו-?v: ישר מהאתר, ולא עותק ישן שנשאר בדפדפן או בשרת בדרך
+      const response = await fetch(`${url}?v=${VERSION}`, { cache: 'reload' });
+      if (!response.ok) throw new Error(`${response.status}: ${url}`);
+      return [url, response];
+    }));
     const cache = await caches.open(CACHE);
-    // reload: ישר מהאתר, ולא עותק ישן שהדפדפן זוכר
-    await cache.addAll([...URLS].map((url) => new Request(url, { cache: 'reload' })));
+    await Promise.all(responses.map(([url, response]) => cache.put(url, response)));
   })());
 });
 
