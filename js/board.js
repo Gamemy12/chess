@@ -8,6 +8,11 @@ const COLOR_NAMES = { w: 'לבן', b: 'שחור' };
 // סדר הציור: מ-a8 (למעלה משמאל) עד h1 (למטה מימין), הלבן למטה
 export const SQUARES = RANKS.flatMap((rank) => FILES.map((file) => file + rank));
 
+// אותו סדר, או הפוך כשהשחור למטה
+export function squareOrder(flipped) {
+  return flipped ? [...SQUARES].reverse() : SQUARES;
+}
+
 // a1 כהה, וכל משבצת שכנה בצבע ההפוך
 export function isDark(square) {
   return (FILES.indexOf(square[0]) + Number(square[1])) % 2 === 1;
@@ -30,15 +35,28 @@ export function createBoard(container, onTap) {
     button.className = `square ${isDark(square) ? 'dark' : 'light'}`;
     button.dataset.square = square;
     button.addEventListener('click', () => onTap(square));
-    if (square[0] === 'a') button.append(label('rank', square[1]));
-    if (square[1] === '1') button.append(label('file', square[0]));
     return [square, button];
   }));
-  container.replaceChildren(...buttons.values());
+  let placedFlipped = null;
 
-  return function render(game, selected) {
+  // מסדר את המשבצות. המספרים תמיד בצד שמאל והאותיות תמיד למטה.
+  function place(flipped) {
+    if (flipped === placedFlipped) return;
+    placedFlipped = flipped;
+    container.querySelectorAll('.rank, .file').forEach((element) => element.remove());
+    container.replaceChildren(...squareOrder(flipped).map((square, index) => {
+      const button = buttons.get(square);
+      if (index % 8 === 0) button.append(label('rank', square[1]));
+      if (index >= 56) button.append(label('file', square[0]));
+      return button;
+    }));
+  }
+
+  // showMoves: האם לסמן מהלכים חוקיים. flipped: האם השחור למטה.
+  return function render(game, selected, { showMoves, flipped }) {
+    place(flipped);
     const targets = new Map(
-      (selected ? game.legalMoves(selected) : []).map((move) => [move.to, move]),
+      (selected && showMoves ? game.legalMoves(selected) : []).map((move) => [move.to, move]),
     );
     for (const [square, button] of buttons) {
       const piece = game.pieceAt(square);

@@ -4,12 +4,14 @@ import { openDialog } from './dialog.js';
 import { statusText } from './messages.js';
 import { askPlayers } from './players.js';
 import { askPromotion } from './promotion.js';
+import { connectSettings } from './settings.js';
 import { tap } from './tap.js';
 
 const homeScreen = document.getElementById('home');
 const gameScreen = document.getElementById('game');
 const statusLine = document.getElementById('status');
 const playersDialog = document.getElementById('players');
+const settingsDialog = document.getElementById('settings');
 const promotionDialog = document.getElementById('promotion');
 const newGameDialog = document.getElementById('new-game-confirm');
 
@@ -17,6 +19,9 @@ let game = new Game();
 let names = { w: '', b: '' };
 let selected = null;
 let started = false; // האם בוצע מהלך במשחק הנוכחי
+let flipped = false; // האם השחור למטה
+
+const settings = connectSettings(settingsDialog, render);
 
 const drawBoard = createBoard(document.getElementById('board'), async (square) => {
   const result = tap(game, selected, square);
@@ -32,7 +37,10 @@ const drawBoard = createBoard(document.getElementById('board'), async (square) =
 
 function render() {
   const status = game.status();
-  drawBoard(game, selected);
+  // בסוף המשחק הלוח נשאר כמו שהוא, כדי שאפשר יהיה להסתכל על העמדה
+  if (!settings.rotateBoard) flipped = false;
+  else if (!status.over) flipped = game.turn === 'b';
+  drawBoard(game, selected, { showMoves: settings.showMoves, flipped });
   statusLine.textContent = statusText(status, game.turn, names);
   statusLine.classList.toggle('check', status.check && !status.over);
   statusLine.classList.toggle('over', status.over);
@@ -42,6 +50,10 @@ function showGame(visible) {
   homeScreen.hidden = visible;
   gameScreen.hidden = !visible;
   scrollTo(0, 0);
+}
+
+for (const button of document.querySelectorAll('.open-settings')) {
+  button.addEventListener('click', () => openDialog(settingsDialog));
 }
 
 document.getElementById('home-new-game').addEventListener('click', async () => {

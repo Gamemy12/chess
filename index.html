@@ -11,6 +11,9 @@
     <h1>שחמט</h1>
     <img src="images/home.webp" width="941" height="1225" alt="">
     <button type="button" id="home-new-game">משחק חדש</button>
+    <button type="button" class="open-settings" aria-label="הגדרות">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.0 4.7L10.2 1.8L13.8 1.8L14.0 4.7L15.8 5.4L18.0 3.5L20.5 6.0L18.6 8.2L19.3 10.0L22.2 10.2L22.2 13.8L19.3 14.0L18.6 15.8L20.5 18.0L18.0 20.5L15.8 18.6L14.0 19.3L13.8 22.2L10.2 22.2L10.0 19.3L8.2 18.6L6.0 20.5L3.5 18.0L5.4 15.8L4.7 14.0L1.8 13.8L1.8 10.2L4.7 10.0L5.4 8.2L3.5 6.0L6.0 3.5L8.2 5.4Z"/><circle cx="12" cy="12" r="3.4"/></svg>
+    </button>
   </section>
 
   <div id="game" hidden>
@@ -21,7 +24,12 @@
     <main>
       <!-- הלוח תמיד משמאל לימין, גם כשהדף בעברית -->
       <div id="board" dir="ltr" role="group" aria-label="לוח שחמט"></div>
-      <button type="button" id="new-game">משחק חדש</button>
+      <div class="actions">
+        <button type="button" id="new-game">משחק חדש</button>
+        <button type="button" class="open-settings" aria-label="הגדרות">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.0 4.7L10.2 1.8L13.8 1.8L14.0 4.7L15.8 5.4L18.0 3.5L20.5 6.0L18.6 8.2L19.3 10.0L22.2 10.2L22.2 13.8L19.3 14.0L18.6 15.8L20.5 18.0L18.0 20.5L15.8 18.6L14.0 19.3L13.8 22.2L10.2 22.2L10.0 19.3L8.2 18.6L6.0 20.5L3.5 18.0L5.4 15.8L4.7 14.0L1.8 13.8L1.8 10.2L4.7 10.0L5.4 8.2L3.5 6.0L6.0 3.5L8.2 5.4Z"/><circle cx="12" cy="12" r="3.4"/></svg>
+        </button>
+      </div>
     </main>
   </div>
 
@@ -38,6 +46,19 @@
       <button type="button" value="start" class="gold" autofocus>התחלת משחק</button>
       <button type="button" value="">ביטול</button>
     </div>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">הגדרות</h2>
+    <label>
+      <span>סימון מהלכים חוקיים</span>
+      <input type="checkbox" id="show-moves" checked>
+    </label>
+    <label>
+      <span>סיבוב הלוח לפי התור</span>
+      <input type="checkbox" id="rotate-board">
+    </label>
+    <button type="button" class="gold" value="">סגירה</button>
   </dialog>
 
   <dialog id="promotion" aria-labelledby="promotion-title">
