@@ -27,8 +27,10 @@
       <p id="status" role="status"></p>
     </header>
     <main>
+      <div class="clock" id="clock-top" hidden><bdi class="player"></bdi><span class="time" role="timer"></span></div>
       <!-- הלוח תמיד משמאל לימין, גם כשהדף בעברית -->
       <div id="board" dir="ltr" role="group" aria-label="לוח שחמט"></div>
+      <div class="clock" id="clock-bottom" hidden><bdi class="player"></bdi><span class="time" role="timer"></span></div>
       <div class="actions">
         <button type="button" id="undo">ביטול מהלך</button>
         <button type="button" id="new-game">משחק חדש</button>
@@ -75,6 +77,13 @@
       </label>
       <button type="button" id="swap-names">החלפת צבעים</button>
     </div>
+
+    <fieldset class="segments">
+      <legend>שעון לכל שחקן</legend>
+      <label><input type="radio" name="minutes" value="0" checked>בלי</label>
+      <label><input type="radio" name="minutes" value="5">5 דקות</label>
+      <label><input type="radio" name="minutes" value="10">10 דקות</label>
+    </fieldset>
 
     <div class="answers">
       <button type="button" value="start" class="gold" autofocus>התחלת משחק</button>

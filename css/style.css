@@ -159,12 +159,21 @@ h1 {
 }
 
 /* קו זהב ומסגרת שחורה סביב הלוח. בטלפון הם דקים, כדי שהמשבצות יישארו גדולות לנגיעה */
-#board {
+main {
   --gold-width: 1px;
   --frame-width: 4px;
+  --around: 230px; /* הגובה של כל מה שמסביב ללוח */
+  --board-size: min(100% - 2 * var(--frame-width), 640px, max(280px, 100dvh - var(--around)));
+}
+
+main:has(.clock:not([hidden])) {
+  --around: 284px;
+}
+
+#board {
   display: grid;
   grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
-  width: min(100% - 2 * var(--frame-width), 640px, max(280px, 100dvh - 230px));
+  width: var(--board-size);
   aspect-ratio: 1;
   margin: var(--frame-width) auto;
   box-shadow:
@@ -173,10 +182,45 @@ h1 {
 }
 
 @media (min-width: 600px) and (min-height: 600px) {
-  #board {
+  main {
     --gold-width: 3px;
     --frame-width: 18px;
   }
+}
+
+.clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: var(--board-size);
+  height: 36px;
+  margin: 0 auto;
+  padding: 0 10px;
+  border-radius: 6px;
+}
+
+.clock[hidden] {
+  display: none;
+}
+
+/* השעון שרץ עכשיו */
+.clock.running {
+  background: var(--frame);
+  color: #f6d98a;
+}
+
+.player {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .square {

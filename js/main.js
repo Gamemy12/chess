@@ -1,5 +1,7 @@
 import { Game } from './game.js';
 import { createBoard } from './board.js';
+import { Clock } from './clock.js';
+import { createClockView } from './clock-view.js';
 import { Computer } from './computer.js';
 import { openDialog } from './dialog.js';
 import { statusText } from './messages.js';
@@ -20,7 +22,8 @@ const promotionDialog = document.getElementById('promotion');
 const newGameDialog = document.getElementById('new-game-confirm');
 
 let game = new Game();
-let setup = { level: null, human: null, names: {} }; // נבחר בחלון "משחק חדש"
+let setup = { level: null, human: null, names: {}, minutes: 0 }; // נבחר בחלון "משחק חדש"
+let clock = null; // null במשחק בלי שעון
 let selected = null;
 let flipped = false; // האם השחור למטה
 let muted = false;
@@ -29,6 +32,11 @@ const computer = new Computer();
 const COMPUTER_DELAY = 600; // גם תשובה מהירה מחכה קצת, כדי שיהיה אפשר לעקוב
 let computerFailed = false;
 let computerTurn = null; // מזהה את התור שהמחשב חושב עליו עכשיו. null אם עצרו אותו
+
+const drawClocks = createClockView(
+  document.getElementById('clock-top'),
+  document.getElementById('clock-bottom'),
+);
 
 const settings = connectSettings(settingsDialog, render);
 
@@ -87,6 +95,7 @@ function render() {
   if (setup.human) flipped = setup.human === 'b';
   else if (!settings.rotateBoard) flipped = false;
   else if (!status.over) flipped = game.turn === 'b';
+  runClock();
   drawBoard(game, selected, { showMoves: settings.showMoves, flipped });
   statusLine.textContent = computerFailed
     ? 'תקלה: המחשב לא הצליח לשחק'
@@ -96,9 +105,24 @@ function render() {
   statusLine.classList.toggle('over', status.over);
 }
 
+// השעון של מי שתורו רץ, אבל רק כשהמשחק באמת מול העיניים:
+// לא במסך הפתיחה, לא אחרי הסוף, ולא כשעברו לאפליקציה אחרת או כיבו את המסך.
+function runClock() {
+  if (gameScreen.hidden || document.hidden || game.status().over) clock?.stop();
+  else clock?.run(game.turn);
+  drawClocks(clock, setup.names, flipped);
+}
+
+document.addEventListener('visibilitychange', runClock);
+// מרעננים כמה פעמים בשנייה, כדי שהספרות יתחלפו בזמן
+setInterval(() => {
+  if (clock?.running) drawClocks(clock, setup.names, flipped);
+}, 200);
+
 function showGame(visible) {
   homeScreen.hidden = visible;
   gameScreen.hidden = !visible;
+  runClock();
   scrollTo(0, 0);
 }
 
@@ -130,6 +154,7 @@ document.getElementById('home-new-game').addEventListener('click', async () => {
   if (!chosen) return;
   setup = chosen;
   game = new Game();
+  clock = setup.minutes ? new Clock({ w: setup.minutes * 60_000, b: setup.minutes * 60_000 }) : null;
   selected = null;
   computerFailed = false;
   render();
