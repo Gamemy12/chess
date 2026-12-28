@@ -2,22 +2,22 @@ import { Game } from './game.js';
 import { createBoard } from './board.js';
 import { openDialog } from './dialog.js';
 import { statusText } from './messages.js';
-import { askPlayers } from './players.js';
 import { askPromotion } from './promotion.js';
 import { connectSettings } from './settings.js';
+import { askSetup } from './setup.js';
 import { play, soundFor } from './sound.js';
 import { tap } from './tap.js';
 
 const homeScreen = document.getElementById('home');
 const gameScreen = document.getElementById('game');
 const statusLine = document.getElementById('status');
-const playersDialog = document.getElementById('players');
+const setupDialog = document.getElementById('setup');
 const settingsDialog = document.getElementById('settings');
 const promotionDialog = document.getElementById('promotion');
 const newGameDialog = document.getElementById('new-game-confirm');
 
 let game = new Game();
-let names = { w: '', b: '' };
+let setup = { level: null, human: null, names: {} }; // נבחר בחלון "משחק חדש"
 let selected = null;
 let started = false; // האם בוצע מהלך במשחק הנוכחי
 let flipped = false; // האם השחור למטה
@@ -42,11 +42,13 @@ const drawBoard = createBoard(document.getElementById('board'), async (square) =
 
 function render() {
   const status = game.status();
+  // נגד המחשב הלוח תמיד בצד של השחקן. בשניים הוא מסתובב רק אם ביקשו בהגדרות.
   // בסוף המשחק הלוח נשאר כמו שהוא, כדי שאפשר יהיה להסתכל על העמדה
-  if (!settings.rotateBoard) flipped = false;
+  if (setup.human) flipped = setup.human === 'b';
+  else if (!settings.rotateBoard) flipped = false;
   else if (!status.over) flipped = game.turn === 'b';
   drawBoard(game, selected, { showMoves: settings.showMoves, flipped });
-  statusLine.textContent = statusText(status, game.turn, names);
+  statusLine.textContent = statusText(status, game.turn, setup.names);
   statusLine.classList.toggle('check', status.check && !status.over);
   statusLine.classList.toggle('over', status.over);
 }
@@ -72,9 +74,9 @@ for (const button of soundButtons) {
 }
 
 document.getElementById('home-new-game').addEventListener('click', async () => {
-  const players = await askPlayers(playersDialog);
-  if (!players) return;
-  names = players;
+  const chosen = await askSetup(setupDialog);
+  if (!chosen) return;
+  setup = chosen;
   game = new Game();
   selected = null;
   started = false;

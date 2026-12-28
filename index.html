@@ -41,15 +41,40 @@
     </main>
   </div>
 
-  <dialog id="players" aria-labelledby="players-title">
-    <h2 id="players-title">מי משחק?</h2>
-    <label>לבן (מתחיל)
-      <input id="name-w" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="שם השחקן">
-    </label>
-    <label>שחור
-      <input id="name-b" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="שם השחקן">
-    </label>
-    <button type="button" id="swap-names">החלפת צבעים</button>
+  <dialog id="setup" aria-labelledby="setup-title">
+    <h2 id="setup-title">משחק חדש</h2>
+    <fieldset class="segments" aria-label="יריב">
+      <label><input type="radio" name="mode" value="computer" checked>נגד המחשב</label>
+      <label><input type="radio" name="mode" value="two">שני שחקנים</label>
+    </fieldset>
+
+    <div id="computer-options">
+      <fieldset class="segments">
+        <legend>רמה</legend>
+        <label><input type="radio" name="level" value="easy" checked>קל</label>
+        <label><input type="radio" name="level" value="medium">בינוני</label>
+        <label><input type="radio" name="level" value="hard">קשה</label>
+      </fieldset>
+      <fieldset class="segments">
+        <legend>הצבע שלי</legend>
+        <label><input type="radio" name="color" value="w" checked>לבן (מתחיל)</label>
+        <label><input type="radio" name="color" value="b">שחור</label>
+      </fieldset>
+      <label class="field">השם שלי
+        <input class="name" id="name-human" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="לא חובה">
+      </label>
+    </div>
+
+    <div id="two-options" hidden>
+      <label class="field">לבן (מתחיל)
+        <input class="name" id="name-w" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="לא חובה">
+      </label>
+      <label class="field">שחור
+        <input class="name" id="name-b" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="לא חובה">
+      </label>
+      <button type="button" id="swap-names">החלפת צבעים</button>
+    </div>
+
     <div class="answers">
       <button type="button" value="start" class="gold" autofocus>התחלת משחק</button>
       <button type="button" value="">ביטול</button>

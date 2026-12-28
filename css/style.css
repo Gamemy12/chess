@@ -356,15 +356,15 @@ dialog button:focus-visible {
   margin-top: 12px;
 }
 
-/* חלון השחקנים */
-#players label {
+/* חלון "משחק חדש" */
+.field {
   display: block;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   font-weight: 700;
   text-align: start;
 }
 
-#players input {
+.name {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -375,6 +375,50 @@ dialog button:focus-visible {
   color: inherit;
   font: inherit;
   font-weight: 400;
+}
+
+/* בחירה אחת מתוך כמה, נראית כשורת כפתורים */
+.segments {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.segments legend {
+  padding: 0;
+  font-weight: 700;
+  text-align: start;
+}
+
+.segments label {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid #5a463a;
+  border-radius: 6px;
+  background: #fbf3e6;
+  touch-action: manipulation;
+}
+
+.segments label:has(:checked) {
+  background: #3a2a20;
+  color: #f6d98a;
+  font-weight: 700;
+}
+
+.segments label:has(:focus-visible) {
+  outline: 3px solid #1d4ed8;
+}
+
+.segments input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
 }
 
 #swap-names {

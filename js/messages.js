@@ -16,7 +16,9 @@ export function statusText(status, turn, names = {}) {
         ? `מט! הניצחון של ${full(status.winner)}`
         : `מט! ${full(status.winner)} ניצח`;
     case 'stalemate':
-      return `תיקו: פט, ל${names[turn] ? isolate(names[turn]) : COLORS[turn]} אין מהלך חוקי`;
+      return names[turn]
+        ? `תיקו: פט, ${isolate(names[turn])} בלי מהלך חוקי`
+        : `תיקו: פט, ל${COLORS[turn]} אין מהלך חוקי`;
     case 'insufficient':
       return 'תיקו: אין מספיק כלים לתת מט';
     case 'threefold':
