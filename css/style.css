@@ -23,6 +23,7 @@ body {
 
 /* מסך הפתיחה: הכותרת והכלים בתמונה, הכפתור בקוד */
 #home {
+  --below: 194px; /* הגובה של מה שמתחת לתמונה */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -43,9 +44,9 @@ body {
 }
 
 /* השוליים נמוגים אל הרקע, כדי שלא יראו קו חיתוך */
-#home img {
+#home > img {
   display: block;
-  width: min(100%, 640px, (100dvh - 186px) * 0.768);
+  width: min(100%, 640px, (100dvh - var(--below)) * 0.768);
   height: auto;
   mask:
     linear-gradient(to bottom, transparent, #000 8%, #000 90%, transparent),
@@ -54,7 +55,7 @@ body {
 }
 
 .gold,
-#home-new-game {
+.home-buttons button {
   border: 1px solid #f8e3a0;
   background: linear-gradient(#e9c768, #c8983a 55%, #dcb450);
   color: #1c0f08;
@@ -62,8 +63,13 @@ body {
   font-weight: 700;
 }
 
-#home-new-game {
+.home-buttons {
+  display: grid;
+  gap: 12px;
   width: min(80%, 340px);
+}
+
+.home-buttons button {
   min-height: 64px;
   border-radius: 32px;
   box-shadow: 0 3px 0 #7d5717, 0 6px 22px #d4a02c55;
@@ -71,19 +77,46 @@ body {
   touch-action: manipulation;
 }
 
+/* כשיש משחק שמור, "המשך משחק" הוא הכפתור הבולט ו"משחק חדש" משני */
+#resume:not([hidden]) + #home-new-game {
+  min-height: 52px;
+  background: none;
+  box-shadow: none;
+  color: #e9c768;
+  font-size: 21px;
+}
+
+#home:has(#resume:not([hidden])) {
+  --below: 258px;
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
   #home {
     flex-direction: row;
-    gap: 32px;
+    gap: 16px;
     padding: 0 16px;
   }
 
-  #home img {
+  #home > img {
     width: min(50%, 100dvh * 0.768);
+    min-width: 0;
   }
 
-  #home-new-game {
-    width: 240px;
+  .home-buttons {
+    flex: none;
+    width: 220px;
+  }
+
+  /* "איך משחקים?" בשורה משלו, והרמקול וגלגל השיניים מתחתיו */
+  .icons {
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 172px;
+  }
+
+  #open-help {
+    order: -1;
   }
 }
 
@@ -100,7 +133,8 @@ body {
 
 .icons {
   display: flex;
-  gap: 40px;
+  align-items: center;
+  gap: 16px;
 }
 
 /* הרמקול: גלים כשיש צליל, איקס כשמושתק */
@@ -122,6 +156,22 @@ body {
   background: none;
   color: #e6bd5a;
   touch-action: manipulation;
+}
+
+.icons #open-help {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: 56px;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#open-help img {
+  width: 56px;
+  height: 56px;
 }
 
 header {
@@ -146,6 +196,7 @@ h1 {
   border-radius: 6px;
   font-size: 19px;
   font-weight: 700;
+  line-height: 28px; /* גובה קבוע, כדי שהלוח לא יזוז כשהגופן קטן */
 }
 
 #status.check {
@@ -156,15 +207,25 @@ h1 {
 #status.over {
   background: var(--frame);
   color: #f6d98a;
+  font-size: 17px;
 }
 
 /* קו זהב ומסגרת שחורה סביב הלוח. בטלפון הם דקים, כדי שהמשבצות יישארו גדולות לנגיעה */
-#board {
+main {
   --gold-width: 1px;
   --frame-width: 4px;
+  --around: 230px; /* הגובה של כל מה שמסביב ללוח */
+  --board-size: min(100% - 2 * var(--frame-width), 640px, max(280px, 100dvh - var(--around)));
+}
+
+main:has(.clock:not([hidden])) {
+  --around: 284px;
+}
+
+#board {
   display: grid;
   grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
-  width: min(100% - 2 * var(--frame-width), 640px, max(280px, 100dvh - 230px));
+  width: var(--board-size);
   aspect-ratio: 1;
   margin: var(--frame-width) auto;
   box-shadow:
@@ -173,10 +234,45 @@ h1 {
 }
 
 @media (min-width: 600px) and (min-height: 600px) {
-  #board {
+  main {
     --gold-width: 3px;
     --frame-width: 18px;
   }
+}
+
+.clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: var(--board-size);
+  height: 36px;
+  margin: 0 auto;
+  padding: 0 10px;
+  border-radius: 6px;
+}
+
+.clock[hidden] {
+  display: none;
+}
+
+/* השעון שרץ עכשיו */
+.clock.running {
+  background: var(--frame);
+  color: #f6d98a;
+}
+
+.player {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .square {
@@ -353,7 +449,8 @@ dialog button {
   touch-action: manipulation;
 }
 
-#home-new-game:focus-visible,
+.home-buttons button:focus-visible,
+#open-help:focus-visible,
 dialog input:focus-visible,
 .open-settings:focus-visible,
 .toggle-sound:focus-visible,
@@ -478,4 +575,32 @@ dialog button:focus-visible {
 #settings button {
   width: 100%;
   margin-top: 16px;
+}
+
+/* הסרטון "איך משחקים?": כמה שיותר גדול, ותמיד עם מקום לכפתור הסגירה */
+#help {
+  width: fit-content;
+  max-width: 100%;
+  max-height: 100dvh;
+  padding: 10px;
+  background: #171110;
+  color: #f1dfc7;
+}
+
+#help video {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: min(calc(100dvh - 90px), 1280px);
+  margin: 0 auto 10px;
+  object-fit: contain;
+}
+
+#help .error {
+  max-width: 300px;
+  padding: 24px 12px;
+}
+
+#help button {
+  width: 100%;
 }

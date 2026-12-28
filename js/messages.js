@@ -16,6 +16,12 @@ export function statusText(status, turn, names = {}, thinking = false) {
       return names[status.winner]
         ? `מט! הניצחון של ${full(status.winner)}`
         : `מט! ${full(status.winner)} ניצח`;
+    case 'time':
+      return names[status.winner]
+        ? `נגמר הזמן! הניצחון של ${full(status.winner)}`
+        : `נגמר הזמן! ${full(status.winner)} ניצח`;
+    case 'timeDraw':
+      return 'תיקו: נגמר הזמן מול מלך בודד';
     case 'stalemate':
       return names[turn]
         ? `תיקו: פט, ${isolate(names[turn])} בלי מהלך חוקי`

@@ -10,10 +10,17 @@
   <section id="home">
     <h1>שחמט</h1>
     <img src="images/home.webp" width="941" height="1225" alt="">
-    <button type="button" id="home-new-game">משחק חדש</button>
+    <div class="home-buttons">
+      <button type="button" id="resume" hidden>המשך משחק</button>
+      <button type="button" id="home-new-game">משחק חדש</button>
+    </div>
     <div class="icons">
       <button type="button" class="toggle-sound" aria-label="השתקת צלילים" aria-pressed="false">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h3.5L12 5v14l-5.5-4.5H3Z"/><path class="on" d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.5a8 8 0 0 1 0 11"/><path class="off" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>
+      </button>
+      <button type="button" id="open-help">
+        <img src="images/how-to-play.webp" width="192" height="192" alt="">
+        איך משחקים?
       </button>
       <button type="button" class="open-settings" aria-label="הגדרות">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.0 4.7L10.2 1.8L13.8 1.8L14.0 4.7L15.8 5.4L18.0 3.5L20.5 6.0L18.6 8.2L19.3 10.0L22.2 10.2L22.2 13.8L19.3 14.0L18.6 15.8L20.5 18.0L18.0 20.5L15.8 18.6L14.0 19.3L13.8 22.2L10.2 22.2L10.0 19.3L8.2 18.6L6.0 20.5L3.5 18.0L5.4 15.8L4.7 14.0L1.8 13.8L1.8 10.2L4.7 10.0L5.4 8.2L3.5 6.0L6.0 3.5L8.2 5.4Z"/><circle cx="12" cy="12" r="3.4"/></svg>
@@ -27,8 +34,10 @@
       <p id="status" role="status"></p>
     </header>
     <main>
+      <div class="clock" id="clock-top" hidden><bdi class="player"></bdi><span class="time" role="timer"></span></div>
       <!-- הלוח תמיד משמאל לימין, גם כשהדף בעברית -->
       <div id="board" dir="ltr" role="group" aria-label="לוח שחמט"></div>
+      <div class="clock" id="clock-bottom" hidden><bdi class="player"></bdi><span class="time" role="timer"></span></div>
       <div class="actions">
         <button type="button" id="undo">ביטול מהלך</button>
         <button type="button" id="new-game">משחק חדש</button>
@@ -76,6 +85,13 @@
       <button type="button" id="swap-names">החלפת צבעים</button>
     </div>
 
+    <fieldset class="segments">
+      <legend>שעון לכל שחקן</legend>
+      <label><input type="radio" name="minutes" value="0" checked>בלי</label>
+      <label><input type="radio" name="minutes" value="5">5 דקות</label>
+      <label><input type="radio" name="minutes" value="10">10 דקות</label>
+    </fieldset>
+
     <div class="answers">
       <button type="button" value="start" class="gold" autofocus>התחלת משחק</button>
       <button type="button" value="">ביטול</button>
@@ -103,11 +119,18 @@
 
   <dialog id="new-game-confirm" aria-labelledby="new-game-title">
     <h2 id="new-game-title">להתחיל משחק חדש?</h2>
-    <p>המשחק הנוכחי יימחק.</p>
+    <p>המשחק השמור יימחק.</p>
     <div class="answers">
       <button type="button" value="yes">משחק חדש</button>
-      <button type="button" value="">להמשיך לשחק</button>
+      <button type="button" value="">ביטול</button>
     </div>
+  </dialog>
+
+  <dialog id="help" aria-label="איך משחקים?">
+    <!-- הסרטון בלי קול. preload="none": הוא נטען רק כשפותחים את החלון -->
+    <video src="video/how-to-play.mp4" width="720" height="1280" preload="none" controls playsinline></video>
+    <p class="error" role="alert" hidden>הסרטון לא נטען. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.</p>
+    <button type="button" value="" class="gold">סגירה</button>
   </dialog>
 
   <script type="module" src="js/main.js"></script>

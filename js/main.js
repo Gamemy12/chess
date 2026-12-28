@@ -1,11 +1,15 @@
 import { Game } from './game.js';
 import { createBoard } from './board.js';
+import { Clock } from './clock.js';
+import { createClockView } from './clock-view.js';
 import { Computer } from './computer.js';
 import { openDialog } from './dialog.js';
+import { connectHelp } from './help.js';
 import { statusText } from './messages.js';
 import { askPromotion } from './promotion.js';
 import { connectSettings } from './settings.js';
 import { askSetup } from './setup.js';
+import { createStorage } from './storage.js';
 import { canUndo, undoTurn } from './undo.js';
 import { play, soundFor } from './sound.js';
 import { tap } from './tap.js';
@@ -13,26 +17,40 @@ import { tap } from './tap.js';
 const homeScreen = document.getElementById('home');
 const gameScreen = document.getElementById('game');
 const statusLine = document.getElementById('status');
+const resumeButton = document.getElementById('resume');
 const undoButton = document.getElementById('undo');
 const setupDialog = document.getElementById('setup');
 const settingsDialog = document.getElementById('settings');
 const promotionDialog = document.getElementById('promotion');
 const newGameDialog = document.getElementById('new-game-confirm');
 
+const storage = createStorage();
+const prefs = storage.loadPrefs();
+
 let game = new Game();
-let setup = { level: null, human: null, names: {} }; // נבחר בחלון "משחק חדש"
+let setup = { level: null, human: null, names: {}, minutes: 0 }; // נבחר בחלון "משחק חדש"
+let clock = null; // null במשחק בלי שעון
 let selected = null;
 let flipped = false; // האם השחור למטה
-let muted = false;
+let muted = prefs.muted ?? false;
 
 const computer = new Computer();
 const COMPUTER_DELAY = 600; // גם תשובה מהירה מחכה קצת, כדי שיהיה אפשר לעקוב
 let computerFailed = false;
 let computerTurn = null; // מזהה את התור שהמחשב חושב עליו עכשיו. null אם עצרו אותו
 
-const settings = connectSettings(settingsDialog, render);
+const drawClocks = createClockView(
+  document.getElementById('clock-top'),
+  document.getElementById('clock-bottom'),
+);
+
+const settings = connectSettings(settingsDialog, prefs, () => {
+  savePrefs();
+  render();
+});
 
 const drawBoard = createBoard(document.getElementById('board'), async (square) => {
+  checkTime();
   if (isComputerTurn()) return; // אי אפשר להזיז את הכלים של המחשב
   const result = tap(game, selected, square);
   let piece;
@@ -49,10 +67,12 @@ function isComputerTurn() {
 
 // מבצע מהלך של שחקן או של המחשב, ומעביר את התור
 function playMove({ from, to, promotion }) {
+  if (checkTime()) return; // הזמן נגמר רגע לפני המהלך
   const capture = game.legalMoves(from).find((move) => move.to === to)?.capture;
   if (!game.move(from, to, promotion)) throw new Error(`מהלך לא חוקי: ${from}-${to}`);
   if (!muted) play(soundFor(game.status(), capture));
   render();
+  saveGame();
   playComputerTurn();
 }
 
@@ -87,6 +107,7 @@ function render() {
   if (setup.human) flipped = setup.human === 'b';
   else if (!settings.rotateBoard) flipped = false;
   else if (!status.over) flipped = game.turn === 'b';
+  runClock();
   drawBoard(game, selected, { showMoves: settings.showMoves, flipped });
   statusLine.textContent = computerFailed
     ? 'תקלה: המחשב לא הצליח לשחק'
@@ -96,9 +117,62 @@ function render() {
   statusLine.classList.toggle('over', status.over);
 }
 
+// השעון של מי שתורו רץ, אבל רק כשהמשחק באמת מול העיניים:
+// לא במסך הפתיחה, לא אחרי הסוף, ולא כשעברו לאפליקציה אחרת או כיבו את המסך.
+function runClock() {
+  if (gameScreen.hidden || document.hidden || game.status().over) clock?.stop();
+  else clock?.run(game.turn);
+  drawClocks(clock, setup.names, flipped);
+}
+
+// ביציאה מהדף עוצרים את השעון ושומרים את הזמן המדויק.
+// pagehide הוא לביטחון, כי לא כל דפדפן מודיע על visibilitychange בסגירה.
+document.addEventListener('visibilitychange', leaveOrReturn);
+addEventListener('pagehide', leaveOrReturn);
+function leaveOrReturn() {
+  runClock();
+  // רק מתוך משחק. אחרת לשונית ישנה עלולה למחוק משחק שנשמר בלשונית אחרת
+  if (!gameScreen.hidden && canResume()) saveGame();
+}
+
+// אם נגמר הזמן, מסיים את המשחק ומחזיר true
+function checkTime() {
+  if (!clock?.expired || game.status().over) return false;
+  game.endOnTime(clock.expired);
+  stopComputer();
+  selected = null;
+  promotionDialog.close(); // אולי נגמר הזמן באמצע בחירת כלי
+  if (!muted) play(soundFor(game.status()));
+  render();
+  saveGame();
+  return true;
+}
+
+// מרעננים כמה פעמים בשנייה, כדי שהספרות יתחלפו בזמן והסוף ייתפס מיד
+setInterval(() => {
+  checkTime();
+  if (clock?.running) drawClocks(clock, setup.names, flipped);
+}, 200);
+
+// משחק שיש מה להמשיך בו: בוצע בו מהלך והוא עוד לא נגמר
+function canResume() {
+  return game.moveCount > 0 && !game.status().over;
+}
+
+function saveGame() {
+  if (canResume()) storage.saveGame(game, setup, clock?.times ?? null);
+  else storage.clearGame();
+  resumeButton.hidden = !canResume();
+}
+
+function savePrefs() {
+  storage.savePrefs({ showMoves: settings.showMoves, rotateBoard: settings.rotateBoard, muted });
+}
+
 function showGame(visible) {
   homeScreen.hidden = visible;
   gameScreen.hidden = !visible;
+  runClock();
   scrollTo(0, 0);
 }
 
@@ -106,12 +180,16 @@ for (const button of document.querySelectorAll('.open-settings')) {
   button.addEventListener('click', () => openDialog(settingsDialog));
 }
 
+connectHelp(document.getElementById('open-help'), document.getElementById('help'));
+
 // יש כפתור רמקול בכל אחד משני המסכים, ושניהם מראים אותו מצב
 const soundButtons = document.querySelectorAll('.toggle-sound');
 for (const button of soundButtons) {
+  button.ariaPressed = String(muted);
   button.addEventListener('click', () => {
     muted = !muted;
     for (const other of soundButtons) other.ariaPressed = String(muted);
+    savePrefs();
     if (!muted) play('move'); // דוגמה, כדי לשמוע שהצליל חזר
   });
 }
@@ -123,23 +201,45 @@ undoButton.addEventListener('click', () => {
   undoTurn(game, setup.human);
   selected = null;
   render();
+  saveGame();
 });
 
 document.getElementById('home-new-game').addEventListener('click', async () => {
+  if (canResume() && (await openDialog(newGameDialog)) !== 'yes') return;
   const chosen = await askSetup(setupDialog);
-  if (!chosen) return;
-  setup = chosen;
-  game = new Game();
-  selected = null;
-  computerFailed = false;
-  render();
-  showGame(true);
-  playComputerTurn(); // אם המחשב לבן, הוא פותח
+  if (!chosen) return; // ביטלו, והמשחק הקודם עדיין שמור
+  const time = chosen.minutes * 60_000;
+  openGame(new Game(), chosen, time ? { w: time, b: time } : null);
+  enterGame();
 });
 
-document.getElementById('new-game').addEventListener('click', async () => {
-  // באמצע משחק שואלים קודם, כדי שנגיעה בטעות לא תמחק אותו
-  if (game.moveCount > 0 && !game.status().over && (await openDialog(newGameDialog)) !== 'yes') return;
+resumeButton.addEventListener('click', enterGame);
+
+// חוזרים למסך הפתיחה. המשחק מחכה שם ב"המשך משחק"
+document.getElementById('new-game').addEventListener('click', () => {
   stopComputer();
   showGame(false);
+  saveGame();
 });
+
+// מחליף את המשחק הנוכחי. השעון עומד עד שנכנסים למסך המשחק
+function openGame(newGame, newSetup, times) {
+  game = newGame;
+  setup = newSetup;
+  clock = times && new Clock(times);
+}
+
+function enterGame() {
+  selected = null;
+  computerFailed = false;
+  showGame(true);
+  render();
+  saveGame();
+  playComputerTurn(); // אם תור המחשב, הוא משחק
+}
+
+const saved = storage.loadGame();
+if (saved) {
+  openGame(saved.game, saved.setup, saved.times);
+  resumeButton.hidden = false;
+}
