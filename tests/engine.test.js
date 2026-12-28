@@ -98,3 +98,28 @@ for (const [white, black, plies] of [['easy', 'medium', 60], ['medium', 'easy', 
     }
   });
 }
+
+const BUSY = 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1';
+
+test('נגמר הזמן: תמיד יש מהלך חוקי, והלוח חוזר למצבו', () => {
+  // עוצרים בנקודות שונות: מיד, ואחרי מספר הולך וגדל של בדיקות
+  for (const checks of [0, 1, 2, 10, 50, 200, 1000]) {
+    const chess = new Chess(BUSY);
+    let count = 0;
+    const move = chooseMove(chess, 'hard', seeded(1), () => count++ >= checks);
+    assert.equal(chess.fen(), BUSY, `אחרי ${checks} בדיקות`);
+    chess.move(move); // זורקת שגיאה אם אינו חוקי
+  }
+});
+
+test('נגמר הזמן: מט במהלך אחד נמצא גם בלי זמן', () => {
+  const chess = new Chess(MATES[0][1]);
+  chess.move(chooseMove(chess, 'hard', seeded(1), () => true));
+  assert.equal(chess.isCheckmate(), true);
+});
+
+test('נגמר הזמן: החשיבה נעצרת קרוב למגבלה', () => {
+  const start = performance.now();
+  chooseMove(new Chess(BUSY), 'hard', seeded(1), () => performance.now() - start > 100);
+  assert.ok(performance.now() - start < 400);
+});

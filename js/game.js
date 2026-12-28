@@ -14,6 +14,11 @@ export class Game {
     return this.#chess.turn();
   }
 
+  // כל המהלכים כטקסט, בפורמט המקובל PGN. מספיק כדי לשחזר את המשחק, כולל חזרות.
+  get pgn() {
+    return this.#chess.pgn();
+  }
+
   // { type, color } או undefined אם המשבצת ריקה
   pieceAt(square) {
     return this.#chess.get(square);

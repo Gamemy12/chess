@@ -12,6 +12,7 @@ export const LEVELS = {
 const VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 const PAWN_ADVANCE = [0, 0, 5, 10, 25, 50, 90, 0];
 const MATE = 100000;
+const TIME_UP = Symbol('time up'); // נזרק מתוך החיפוש כדי לעצור אותו מיד
 
 // כמה טוב לכלי לעמוד במשבצת. file ו-rank מ-0 עד 7, ו-rank 0 היא השורה הראשונה שלו.
 function placement(type, file, rank, endgame) {
@@ -62,6 +63,16 @@ function strongFirst(moves) {
   return moves.sort((a, b) => weight(b) - weight(a));
 }
 
+// מבצע מהלך בדמיון, מחשב, ותמיד מחזיר את הלוח למצבו, גם אם החישוב נעצר באמצע.
+function tryMove(chess, move, calculate) {
+  const played = chess.move(move);
+  try {
+    return calculate(played);
+  } finally {
+    chess.undo();
+  }
+}
+
 const isDraw = (chess) => chess.isThreefoldRepetition()
   || chess.isDrawByFiftyMoves()
   || chess.isInsufficientMaterial();
@@ -70,6 +81,7 @@ const isDraw = (chess) => chess.isThreefoldRepetition()
 // alpha: מה שכבר מובטח לו. beta: מעל זה היריב לא ירשה להגיע לכאן, ולכן אפשר להפסיק.
 // ply: כמה מהלכים כבר דמיינו, כדי להעדיף מט מהיר.
 function search(chess, depth, alpha, beta, ply, options, lastMove) {
+  if (options.timeUp()) throw TIME_UP;
   if (isDraw(chess)) return 0;
   if (depth === 0) {
     return options.recapture && lastMove.includes('x')
@@ -80,9 +92,8 @@ function search(chess, depth, alpha, beta, ply, options, lastMove) {
   const moves = strongFirst(chess.moves());
   if (moves.length === 0) return chess.isCheck() ? ply - MATE : 0; // מט או פט
   for (const move of moves) {
-    chess.move(move);
-    const score = -search(chess, depth - 1, -beta, -alpha, ply + 1, options, move);
-    chess.undo();
+    const score = tryMove(chess, move, () => (
+      -search(chess, depth - 1, -beta, -alpha, ply + 1, options, move)));
     if (score >= beta) return beta;
     if (score > alpha) alpha = score;
   }
@@ -100,9 +111,8 @@ function searchRecaptures(chess, alpha, beta, ply, lastMove) {
   if (score >= beta) return beta;
   if (score > alpha) alpha = score;
   for (const move of moves.filter((m) => m.includes(`x${target}`))) {
-    chess.move(move);
-    const reply = -searchRecaptures(chess, -beta, -alpha, ply + 1, move);
-    chess.undo();
+    const reply = tryMove(chess, move, () => (
+      -searchRecaptures(chess, -beta, -alpha, ply + 1, move)));
     if (reply >= beta) return beta;
     if (reply > alpha) alpha = reply;
   }
@@ -117,31 +127,48 @@ function shuffle(items, random) {
   return items;
 }
 
+// הניקוד של מהלך אחד מהעמדה הנוכחית. עד bestScore לא צריך ניקוד מדויק.
+function scoreMove(chess, move, depth, bestScore, options) {
+  return tryMove(chess, move, () => {
+    if (chess.isCheckmate()) return MATE;
+    if (chess.isStalemate()) return 0;
+    return -search(chess, depth - 1, -Infinity, -bestScore, 1, options, move);
+  });
+}
+
 // מחזיר { from, to, promotion } או null אם המשחק נגמר. chess חוזר בדיוק למצבו הקודם.
 // random ניתן להחלפה, כדי שבדיקות יקבלו תמיד אותה תוצאה.
-export function chooseMove(chess, level, random = Math.random) {
-  const options = LEVELS[level];
+// timeUp מחזירה true כשנגמר הזמן. עומק 1 תמיד מסתיים, ולכן תמיד יש מהלך.
+export function chooseMove(chess, level, random = Math.random, timeUp = () => false) {
   if (chess.isGameOver()) return null;
+  const { depth: maxDepth, noise, recapture } = LEVELS[level];
 
-  let best = null;
-  let bestScore = -Infinity;
   // ערבוב: בין מהלכים שווים לא נבחר תמיד אותו אחד, והמשחקים שונים זה מזה
-  for (const move of strongFirst(shuffle(chess.moves(), random))) {
-    const { from, to, promotion } = chess.move(move);
-    let score;
-    if (chess.isCheckmate()) score = MATE;
-    else if (chess.isStalemate()) score = 0;
-    else {
-      // כשיש אקראיות צריך ניקוד מדויק לכל מהלך, ולכן אי אפשר לקצר לפי הטוב ביותר
-      const alpha = options.noise ? -Infinity : bestScore;
-      score = -search(chess, options.depth - 1, -Infinity, -alpha, 1, options, move);
+  const moves = strongFirst(shuffle(chess.moves(), random));
+  let best = moves[0];
+
+  for (let depth = 1; depth <= maxDepth; depth++) {
+    const options = { recapture, timeUp: depth === 1 ? () => false : timeUp };
+    // המהלך הטוב מהעומק הקודם נבדק ראשון. אם הזמן נגמר באמצע, מה שמצאנו עד כה
+    // טוב לפחות כמוהו.
+    moves.unshift(...moves.splice(moves.indexOf(best), 1));
+    let bestScore = -Infinity;
+    try {
+      for (const move of moves) {
+        // כשיש אקראיות צריך ניקוד מדויק לכל מהלך, ולכן אי אפשר לקצר
+        let score = scoreMove(chess, move, depth, noise ? -Infinity : bestScore, options);
+        if (score < MATE) score += random() * noise;
+        if (score > bestScore) {
+          best = move;
+          bestScore = score;
+        }
+      }
+    } catch (error) {
+      if (error !== TIME_UP) throw error;
+      break;
     }
-    chess.undo();
-    if (score < MATE) score += random() * options.noise;
-    if (score > bestScore) {
-      best = { from, to, promotion };
-      bestScore = score;
-    }
+    if (bestScore === MATE) break; // מט במהלך אחד, אין מה לחפש עוד
   }
-  return best;
+
+  return tryMove(chess, best, ({ from, to, promotion }) => ({ from, to, promotion }));
 }
