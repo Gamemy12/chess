@@ -51,7 +51,7 @@ function gainAt(chess, square) {
 }
 
 // הכלים שמי שתורו יכול לקחת ברווח, מהרווח הגדול לקטן: [{ type, square, gain }]
-function targets(chess) {
+export function targets(chess) {
   const squares = new Set(
     chess.moves({ verbose: true }).filter((m) => m.captured && !m.isEnPassant()).map((m) => m.to),
   );

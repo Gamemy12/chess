@@ -1,0 +1,78 @@
+// בודק תשובה לחידה. כל מהלך שמבצע את המשימה מתקבל, ולא רק פתרון אחד קבוע.
+import { Chess } from '../vendor/chess.js';
+import { PIECE_NAMES } from './board.js';
+import { isolate } from './messages.js';
+import { targets } from './teacher.js';
+
+const captures = (chess, square) => chess.moves({ verbose: true })
+  .filter((move) => move.captured && move.to === square);
+
+// move: מה ש-chess.js מחזירה על המהלך. next: העמדה שאחריו, בתור של היריב.
+const GOALS = {
+  // לקחת את הכלי במשבצת מסוימת
+  capture: ({ move, next, goal }) => move.to === goal.square && Boolean(move.captured)
+    && !captures(next, move.to).length,
+  castle: ({ move }) => move.isKingsideCastle() || move.isQueensideCastle(),
+  promote: ({ move }) => move.promotion === 'q',
+  // לקחת כלי (לא רגלי) בלי שאפשר להכות בחזרה
+  takeFree: ({ move, next }) => Boolean(move.captured) && move.captured !== 'p'
+    && !captures(next, move.to).length,
+  // אחרי המהלך היריב לא יכול לקחת שום דבר ברווח
+  save: ({ next }) => !targets(next).length,
+  check: ({ next }) => next.isCheck() && !targets(next).length,
+  mate: ({ next }) => next.isCheckmate(),
+};
+
+const MISSED = {
+  capture: 'המהלך הזה לא לוקח את הכלי.',
+  castle: 'זו לא הצרחה. מזיזים את המלך שתי משבצות לכיוון הצריח.',
+  promote: 'הרגלי צריך להגיע לשורה האחרונה.',
+  takeFree: 'המהלך הזה לא לוקח כלי בלי שמירה.',
+  save: 'הכלי עדיין בסכנה.',
+  check: 'המהלך הזה לא נותן שח.',
+  mate: 'המהלך הזה לא נותן שח, ולכן זה לא מט.',
+};
+
+// מחזיר { solved, text }: האם המשימה בוצעה, והסבר. המהלך חייב להיות חוקי.
+export function answer(puzzle, { from, to, promotion }) {
+  const next = new Chess(puzzle.fen);
+  const move = next.move({ from, to, promotion });
+  const { goal } = puzzle;
+  if (GOALS[goal.kind]({ move, next, goal })) return { solved: true, text: puzzle.why };
+  return { solved: false, text: whyNot(goal, move, next) };
+}
+
+function whyNot(goal, move, next) {
+  if (goal.kind === 'mate' && next.isCheck()) return whyNotMate(next);
+  if (goal.kind === 'promote' && move.promotion) return 'כאן עדיף מלכה, הכלי החזק ביותר.';
+  const [lost] = targets(next);
+  if (lost) {
+    return `אחרי המהלך הזה היריב יכול לקחת את ה${PIECE_NAMES[lost.type]} ב-${isolate(lost.square)}.`;
+  }
+  if (goal.kind === 'takeFree' && move.captured) return 'לקחת רגלי, אבל אפשר לקחת כלי יקר יותר.';
+  return MISSED[goal.kind];
+}
+
+// שח שהוא לא מט: מראים ליריב דרך אחת להינצל
+function whyNotMate(next) {
+  const replies = next.moves({ verbose: true });
+  const [checker] = next.attackers(kingSquare(next));
+  const capture = replies.find((reply) => reply.to === checker);
+  if (capture) {
+    return `זה שח, אבל היריב יכול לקחת את ה${PIECE_NAMES[capture.captured]} שנתן אותו.`;
+  }
+  const escape = replies.find((reply) => reply.piece === 'k');
+  if (escape) return `זה שח, אבל המלך יכול לברוח ל-${isolate(escape.to)}.`;
+  return 'זה שח, אבל היריב יכול לחסום אותו.';
+}
+
+function kingSquare(chess) {
+  return chess.findPiece({ type: 'k', color: chess.turn() })[0];
+}
+
+// כל המהלכים שפותרים את החידה. הראשון משמש לרמז על הלוח
+export function solutions(puzzle) {
+  return new Chess(puzzle.fen).moves({ verbose: true })
+    .map(({ from, to, promotion }) => ({ from, to, promotion }))
+    .filter((move) => answer(puzzle, move).solved);
+}

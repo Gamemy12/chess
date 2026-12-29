@@ -23,7 +23,7 @@ body {
 
 /* מסך הפתיחה: הכותרת והכלים בתמונה, הכפתור בקוד */
 #home {
-  --below: 194px; /* הגובה של מה שמתחת לתמונה */
+  --below: 258px; /* הגובה של מה שמתחת לתמונה */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -78,6 +78,7 @@ body {
 }
 
 /* כשיש משחק שמור, "המשך משחק" הוא הכפתור הבולט ו"משחק חדש" משני */
+#home #open-journey,
 #resume:not([hidden]) + #home-new-game {
   min-height: 52px;
   background: none;
@@ -87,7 +88,7 @@ body {
 }
 
 #home:has(#resume:not([hidden])) {
-  --below: 258px;
+  --below: 322px;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -218,32 +219,32 @@ main {
   --board-size: min(100% - 2 * var(--frame-width), 640px, max(280px, 100dvh - var(--around)));
 }
 
-main:has(#lesson:not([hidden])) {
+main:has(.lesson:not([hidden])) {
   --around: 354px;
 }
 
 /* במצב לימוד במסך נמוך מוותרים על הכותרת, כדי שהלוח יישאר גדול */
 @media (max-height: 760px) {
-  #game:has(#lesson:not([hidden])) h1 {
+  #game:has(.lesson:not([hidden])) h1 {
     display: none;
   }
 
-  main:has(#lesson:not([hidden])) {
+  main:has(.lesson:not([hidden])) {
     --around: 292px;
   }
 
-  #game:has(#lesson:not([hidden])) header {
+  #game:has(.lesson:not([hidden])) header {
     padding: 4px 8px;
   }
 
-  #lesson ~ .actions {
+  .lesson ~ .actions {
     margin-top: 14px;
     margin-bottom: 8px;
   }
 }
 
 /* תיבת המורה. גובה קבוע, כדי שהכפתורים שמתחתיה לא יזוזו */
-#lesson {
+.lesson {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -261,33 +262,33 @@ main:has(#lesson:not([hidden])) {
 }
 
 /* הצבע רק מחזק את מה שכתוב בכותרת המשוב */
-#lesson[data-rating='good'] {
+.lesson[data-rating='good'] {
   border-color: #2c7a46;
 }
 
-#lesson[data-rating='ok'] {
+.lesson[data-rating='ok'] {
   border-color: #b98a1d;
 }
 
-#lesson[data-rating='mistake'] {
+.lesson[data-rating='mistake'] {
   border-color: #b3401e;
 }
 
-#lesson .buttons {
+.lesson .buttons {
   display: flex;
   gap: 8px;
 }
 
-#lesson .buttons:empty {
+.lesson .buttons:empty {
   display: none;
 }
 
-#lesson p {
+.lesson p {
   width: 100%;
   margin: 0;
 }
 
-#lesson button {
+.lesson button {
   min-height: 44px;
   padding: 0 20px;
   border: 0;
@@ -299,17 +300,177 @@ main:has(#lesson:not([hidden])) {
   touch-action: manipulation;
 }
 
-#lesson button[data-action='continue'] {
+.lesson button[data-action='continue'] {
   border: 1px solid #5a463a;
   background: none;
   color: inherit;
+}
+
+/* מסך המסלול: שחור וזהב, כמו מסך הפתיחה */
+#journey {
+  min-height: 100dvh;
+  padding-bottom: 12px;
+  background: #110908;
+  color: #f1dfc7;
+}
+
+#journey header .back {
+  border-color: #e9c768;
+  background: none;
+  color: #e9c768;
+}
+
+#journey h1 {
+  color: #e9c768;
+}
+
+#journey .news {
+  max-width: 500px;
+  margin: 4px auto 8px;
+  padding: 0 12px;
+  color: #f6d98a;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.levels {
+  display: grid;
+  gap: 6px;
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 4px 12px 0;
+  list-style: none;
+}
+
+/* שורה לכל רמה: השם והמצב למעלה, הנושא וההתקדמות מתחת */
+.levels button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  width: 100%;
+  padding: 5px 12px;
+  border: 1px solid #6d5a35;
+  border-radius: 8px;
+  background: #1f1411;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: start;
+  touch-action: manipulation;
+}
+
+.levels .level-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.levels .level-state {
+  align-self: center;
+  font-weight: 700;
+}
+
+.levels .topic,
+.levels .count {
+  grid-column: 1 / -1;
+}
+
+.levels .count,
+.levels :is([data-state='done'], [data-state='passed']) .level-state {
+  color: #e9c768;
+}
+
+/* הרמה שבה נמצאים עכשיו */
+.levels [data-state='open'] {
+  border: 2px solid #e9c768;
+  background: #33231a;
+}
+
+.levels [data-state='open'] .level-state {
+  padding: 2px 12px;
+  border-radius: 14px;
+  background: #e9c768;
+  color: #1c0f08;
+}
+
+.levels [data-state='locked'] {
+  color: #b5a596;
+}
+
+.levels .skip {
+  display: block;
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: #e9c768;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.levels button:focus-visible {
+  outline: 3px solid #7aa7ff;
+}
+
+/* מסך החידה */
+:is(#puzzle, #journey) header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 8px;
+}
+
+:is(#puzzle, #journey) h1 {
+  flex: 1;
+  font-size: 19px;
+}
+
+/* רווח מהצד השני, כדי שהכותרת תישאר באמצע */
+:is(#puzzle, #journey) header::after {
+  width: 72px;
+  content: '';
+}
+
+:is(#puzzle, #journey) .back {
+  width: 72px;
+  min-height: 44px;
+  border: 1px solid #5a463a;
+  border-radius: 6px;
+  background: #fbf3e6;
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+}
+
+#puzzle main {
+  --around: 274px;
+}
+
+#puzzle .lesson {
+  min-height: 196px;
+  margin: 8px auto;
+}
+
+#puzzle .task {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+#puzzle .stars {
+  color: #96650f;
+  font-size: 30px;
+  line-height: 1;
+  text-align: center;
 }
 
 main:has(.clock:not([hidden])) {
   --around: 284px;
 }
 
-#board {
+.board {
   display: grid;
   grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
   width: var(--board-size);
@@ -324,6 +485,10 @@ main:has(.clock:not([hidden])) {
   main {
     --gold-width: 3px;
     --frame-width: 18px;
+  }
+
+  #puzzle main {
+    --around: 304px;
   }
 }
 
@@ -572,7 +737,8 @@ dialog input:focus-visible,
 .open-settings:focus-visible,
 .toggle-sound:focus-visible,
 #hint:focus-visible,
-#lesson button:focus-visible,
+.lesson button:focus-visible,
+:is(#puzzle, #journey) .back:focus-visible,
 #undo:focus-visible,
 #new-game:focus-visible,
 dialog button:focus-visible {

@@ -161,3 +161,20 @@ test('שמירה וטעינה: מצב לימוד נשמר, ומשחק ישן ב�
   }
   assert.equal(reopen(played('e2e4'), { ...learn, minutes: 5 }, { w: 1000, b: 1000 }), null);
 });
+
+test('התקדמות: נשמרת בנפרד מהמשחק, וערכים מקולקלים לא נטענים', () => {
+  const store = fakeStore();
+  const empty = { stars: {}, passed: [] };
+  const progress = { stars: { rook: 3, bishop: 1 }, passed: ['beginner'] };
+  assert.deepEqual(createStorage(store).loadProgress(), empty);
+  assert.equal(createStorage(store).saveProgress(progress), true);
+  createStorage(store).clearGame();
+  assert.deepEqual(createStorage(store).loadProgress(), progress);
+  store.map.set('chess:journey', '{"version":1,"stars":{"rook":2,"queen":9,"pawn":"3","king":null},"passed":["soldier",3]}');
+  assert.deepEqual(createStorage(store).loadProgress(), { stars: { rook: 2 }, passed: ['soldier'] });
+  for (const broken of ['{', 'null', '{"version":1}', '{"version":1,"stars":7,"passed":"x"}']) {
+    store.map.set('chess:journey', broken);
+    assert.deepEqual(createStorage(store).loadProgress(), empty);
+  }
+  assert.equal(createStorage(undefined).saveProgress(empty), false);
+});

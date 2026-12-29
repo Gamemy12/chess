@@ -2,7 +2,7 @@
 // הדפדפן מריץ את הקובץ הזה ברקע, בנפרד מהדף.
 
 // משתנה עם כל שינוי במשחק. לא כותבים ידנית: npm run version
-const VERSION = 'cd0372eef9';
+const VERSION = '966f105a46';
 const PREFIX = 'chess-';
 const CACHE = PREFIX + VERSION;
 
@@ -11,7 +11,9 @@ const FILES = [
   './',
   'manifest.webmanifest',
   'css/style.css',
+  'js/attempt.js',
   'js/board.js',
+  'js/challenge.js',
   'js/clock-view.js',
   'js/clock.js',
   'js/computer.js',
@@ -19,11 +21,15 @@ const FILES = [
   'js/engine.js',
   'js/game.js',
   'js/help.js',
+  'js/journey.js',
   'js/lesson.js',
   'js/main.js',
   'js/messages.js',
   'js/offline.js',
+  'js/progress.js',
   'js/promotion.js',
+  'js/puzzle-screen.js',
+  'js/puzzles.js',
   'js/settings.js',
   'js/setup.js',
   'js/sound.js',

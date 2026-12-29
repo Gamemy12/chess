@@ -5,10 +5,13 @@ import { createClockView } from './clock-view.js';
 import { Computer } from './computer.js';
 import { openDialog } from './dialog.js';
 import { connectHelp } from './help.js';
+import { connectJourney } from './journey.js';
 import { lessonView, prepareFeedback, prepareLesson } from './lesson.js';
 import { hintText, statusText } from './messages.js';
 import { saveForOffline } from './offline.js';
+import { createProgress } from './progress.js';
 import { askPromotion } from './promotion.js';
+import { connectPuzzles } from './puzzle-screen.js';
 import { connectSettings } from './settings.js';
 import { askSetup } from './setup.js';
 import { createStorage } from './storage.js';
@@ -318,6 +321,29 @@ function showGame(visible) {
 for (const button of document.querySelectorAll('.open-settings')) {
   button.addEventListener('click', () => openDialog(settingsDialog));
 }
+
+const progress = createProgress(storage);
+const journey = connectJourney(document.getElementById('journey'), progress, {
+  onLevel: (level) => {
+    journey.close();
+    puzzles.openLevel(level);
+  },
+  onExam: (level) => {
+    journey.close();
+    puzzles.openExam(level);
+  },
+  onExit: () => { homeScreen.hidden = false; },
+});
+const puzzles = connectPuzzles(document.getElementById('puzzle'), promotionDialog, {
+  progress,
+  showMoves: () => settings.showMoves,
+  playSound: (name) => { if (!muted) play(name); },
+  onExit: journey.open,
+});
+document.getElementById('open-journey').addEventListener('click', () => {
+  homeScreen.hidden = true;
+  journey.open();
+});
 
 connectHelp(document.getElementById('open-help'), document.getElementById('help'));
 
