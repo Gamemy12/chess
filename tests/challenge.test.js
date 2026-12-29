@@ -52,17 +52,24 @@ const SOLUTIONS = {
   'check-fork-queen': 'd1a4',
   'check-fork-rook': 'e8e1',
   'mate2-sacrifice': 'e2e8',
+  'mate2-king-rook': 'c6c7',
+  'mate2-smothered': 'c4g8',
+  'mate2-boden': 'f3c6',
+  'mate2-ladder': 'b4b2',
+  'mate2-anastasia': 'd5e7',
+  'mate2-king-queen': 'd4d3',
+  'mate2-quiet': 'd2h6',
 };
 
 test('חידות: 6 רמות, 8 חידות בכל רמה, וכל מזהה מופיע פעם אחת', () => {
-  assert.deepEqual(LEVELS.map(({ puzzles }) => puzzles.length), [8, 8, 8, 8, 8, 1]);
+  assert.deepEqual(LEVELS.map(({ puzzles }) => puzzles.length), [8, 8, 8, 8, 8, 8]);
   assert.deepEqual(all.map(({ id }) => id).sort(), Object.keys(SOLUTIONS).sort());
 });
 
 for (const puzzle of all) {
   test(`חידה ${puzzle.id}: עמדה חוקית, טקסטים, ובדיוק הפתרונות הצפויים`, () => {
     assert.ok(validateFen(puzzle.fen).ok);
-    for (const text of [puzzle.task, puzzle.hint, puzzle.why]) assert.ok(text && text.length <= 100, text);
+    for (const text of [puzzle.task, puzzle.hint, puzzle.why, puzzle.finish ?? 'אין']) assert.ok(text && text.length <= 100, text);
     assert.equal(puzzle.fen.includes(' b '), puzzle.task.includes('השחור משחק'));
     const found = solutions(puzzle).map(({ from, to, promotion = '' }) => from + to + promotion);
     assert.equal(found.sort().join(' '), SOLUTIONS[puzzle.id]);
