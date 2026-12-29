@@ -167,7 +167,7 @@ export function connectPuzzles(screen, promotionDialog, { progress, showMoves, p
     if (mode === 'exam') return `כל הכבוד! עברת את המבחן, ורמת ${next.name} נפתחה.`;
     if (mode === 'replay') return `סיימת שוב את רמת ${name}.`;
     if (next) return `כל הכבוד! סיימת את רמת ${name}, ורמת ${next.name} פתוחה.`;
-    return `כל הכבוד! סיימת את רמת ${name}. רמות חדשות יגיעו בקרוב.`;
+    return `כל הכבוד! סיימת את רמת ${name}, הרמה האחרונה במסע.`;
   }
 
   find('.back').addEventListener('click', () => close());

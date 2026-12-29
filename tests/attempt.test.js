@@ -89,3 +89,14 @@ test('שני מהלכים: טעות במהלך השני מחזירה רק אות
   attempt.play({ from: 'e1', to: 'e8' });
   assert.equal(attempt.stars, 1);
 });
+
+test('רמז שמסמן הכתרה לכלי שאינו מלכה אומר גם במה לבחור', () => {
+  const puzzle = LEVELS.flatMap(({ puzzles }) => puzzles).find(({ id }) => id === 'best-promotion');
+  const attempt = new Attempt(puzzle);
+  attempt.hint();
+  attempt.hint();
+  assert.match(attempt.message.text, /בוחרים פרש/);
+  assert.ok(attempt.message.text.length <= 100);
+  attempt.play({ from: 'e7', to: 'e8', promotion: 'n' });
+  assert.equal(attempt.solved, true);
+});

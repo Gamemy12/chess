@@ -32,10 +32,12 @@ const attackedFrom = (next, from, squares) => squares.filter((square) => (
 
 // האם אחרי כל תשובה של היריב אפשר לקחת משהו ברווח של כלי, ולא רק של רגלי
 export function winsPiece(next) {
-  return next.moves().every((reply) => {
-    const later = new Chess(next.fen());
-    later.move(reply);
-    return targets(later).some(({ gain }) => gain >= 2);
+  const board = new Chess(next.fen());
+  return board.moves().every((reply) => {
+    board.move(reply);
+    const wins = targets(board).some(({ gain }) => gain >= 2);
+    board.undo();
+    return wins;
   });
 }
 
@@ -83,8 +85,8 @@ const GOALS = {
   attackPinned: ({ next }) => pinned(next).some((square) => attackedByPawn(next, square))
     && !targets(next).length,
   // הכלי שזז תוקף את כל המשבצות squares, והיריב לא יכול להציל את כולן
-  fork: ({ move, next, goal }) => !targets(next).length
-    && attackedFrom(next, move.to, goal.squares).length === goal.squares.length && winsPiece(next),
+  fork: ({ move, next, goal }) => attackedFrom(next, move.to, goal.squares).length === goal.squares.length
+    && !targets(next).length && winsPiece(next),
 };
 
 const MISSED = {
@@ -98,14 +100,30 @@ const MISSED = {
   attackPinned: 'אף רגלי לא תוקף את הכלי המרותק.',
 };
 
+function attemptMove({ fen, goal }, { from, to, promotion }) {
+  const next = new Chess(fen);
+  const move = next.move({ from, to, promotion });
+  return { move, next, solved: GOALS[goal.kind]({ move, next, goal }) };
+}
+
 // מחזיר { solved, text }: האם המשימה בוצעה, והסבר. המהלך חייב להיות חוקי.
 export function answer(puzzle, { from, to, promotion }) {
-  const next = new Chess(puzzle.fen);
-  const move = next.move({ from, to, promotion });
   const { goal } = puzzle;
-  if (GOALS[goal.kind]({ move, next, goal })) return { solved: true, text: puzzle.why };
-  return { solved: false, text: whyNot(goal, move, next) };
+  const { move, next, solved } = attemptMove(puzzle, { from, to, promotion });
+  if (solved) return { solved, text: puzzle.why };
+  return { solved: false, text: puzzle.secret ? hiddenWhyNot(next) : whyNot(goal, move, next) };
 }
+
+// מה היריב יכול לקחת ברווח אחרי המהלך, או '' אם שום דבר
+function lossText(next) {
+  const [lost] = targets(next);
+  return lost
+    ? `אחרי המהלך הזה היריב יכול לקחת את ה${PIECE_NAMES[lost.type]} ב-${isolate(lost.square)}.` : '';
+}
+
+// הסבר שלא מגלה מה צריך לחפש
+const hiddenWhyNot = (next) => lossText(next)
+  || 'המהלך אפשרי, אבל יש כאן מהלך חזק יותר. חפש מט, שח, או התקפה על שני כלים.';
 
 function whyNot(goal, move, next) {
   if (goal.kind === 'mate' && next.isCheck()) return whyNotMate(next);
@@ -115,10 +133,8 @@ function whyNot(goal, move, next) {
     return `היריב יכול לענות: ${describe(next, escape)}. אחרי זה אין מט במהלך הבא.`;
   }
   if (goal.kind === 'promote' && move.promotion) return 'כאן עדיף מלכה, הכלי החזק ביותר.';
-  const [lost] = targets(next);
-  if (lost) {
-    return `אחרי המהלך הזה היריב יכול לקחת את ה${PIECE_NAMES[lost.type]} ב-${isolate(lost.square)}.`;
-  }
+  const loss = lossText(next);
+  if (loss) return loss;
   if (goal.kind === 'pin') return `ה${PIECE_NAMES[next.get(goal.square).type]} עדיין לא מרותק, והוא יכול לזוז.`;
   if (goal.kind === 'fork') {
     const [only] = attackedFrom(next, move.to, goal.squares);
@@ -154,5 +170,5 @@ function kingSquare(chess) {
 export function solutions(puzzle) {
   return new Chess(puzzle.fen).moves({ verbose: true })
     .map(({ from, to, promotion }) => ({ from, to, promotion }))
-    .filter((move) => answer(puzzle, move).solved);
+    .filter((move) => attemptMove(puzzle, move).solved);
 }

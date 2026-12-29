@@ -1,4 +1,5 @@
 // ניסיון לפתור חידה אחת: מה קרה עד עכשיו, מה לומר לשחקן, וכמה כוכבים. בלי מסך.
+import { PIECE_NAMES } from './board.js';
 import { answer, bestReply, solutions } from './challenge.js';
 import { Game } from './game.js';
 import { describe } from './teacher.js';
@@ -81,9 +82,11 @@ export class Attempt {
     this.#hints += 1;
     this.#level += 1;
     if (this.#level === 2) [this.shownMove] = solutions(this.#step);
+    const promotion = this.shownMove?.promotion;
+    const choice = promotion && promotion !== 'q' ? ` כשהרגלי מגיע לסוף, בוחרים ${PIECE_NAMES[promotion]}.` : '';
     this.message = {
       kind: 'hint',
-      text: this.#level === 1 ? this.#step.hint : 'המהלך מסומן בכחול על הלוח. עכשיו תורך לבצע אותו.',
+      text: this.#level === 1 ? this.#step.hint : `המהלך מסומן בכחול על הלוח. עכשיו תורך לבצע אותו.${choice}`,
     };
   }
 }

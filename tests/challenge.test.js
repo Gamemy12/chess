@@ -59,10 +59,18 @@ const SOLUTIONS = {
   'mate2-anastasia': 'd5e7',
   'mate2-king-queen': 'd4d3',
   'mate2-quiet': 'd2h6',
+  'best-mate': 'e1e8',
+  'best-queen-check': 'd1a4',
+  'best-pawn': 'd5d4',
+  'best-knight': 'd5c7',
+  'best-pin': 'd1e1 f1e1',
+  'best-promotion': 'e7e8n',
+  'best-sacrifice': 'h5h7',
+  'best-opera': 'b3b8',
 };
 
-test('חידות: 6 רמות, 8 חידות בכל רמה, וכל מזהה מופיע פעם אחת', () => {
-  assert.deepEqual(LEVELS.map(({ puzzles }) => puzzles.length), [8, 8, 8, 8, 8, 8]);
+test('חידות: 7 רמות, 8 חידות בכל רמה, וכל מזהה מופיע פעם אחת', () => {
+  assert.deepEqual(LEVELS.map(({ puzzles }) => puzzles.length), [8, 8, 8, 8, 8, 8, 8]);
   assert.deepEqual(all.map(({ id }) => id).sort(), Object.keys(SOLUTIONS).sort());
 });
 
@@ -92,6 +100,9 @@ test('טעות מקבלת סיבה שמתאימה למהלך', () => {
     ['save-knight', 'h2h3', /לקחת את הפרש ב-.*d4/],
     ['promotion', 'a7a8n', /עדיף מלכה/],
     ['castling', 'e1f1', /הצרחה/],
+    ['best-mate', 'd2d5', /יש כאן מהלך חזק יותר/],
+    ['best-opera', 'b3a4', /יש כאן מהלך חזק יותר/],
+    ['best-sacrifice', 'e7g8', /יכול לקחת את הפרש/],
     ['mate2-sacrifice', 'e2e7', /היריב יכול לענות: .* אחרי זה אין מט/],
     ['pin-bishop', 'f1e2', /הפרש עדיין לא מרותק/],
     ['pin-queen', 'd1g4', /הצריח עדיין לא מרותק/],
@@ -110,7 +121,7 @@ test('טעות מקבלת סיבה שמתאימה למהלך', () => {
 
 test('הסברים: הדוגמה של כל רמה מדגימה באמת את מה שכתוב', () => {
   const goals = [{ kind: 'capture', square: 'a6' }, { kind: 'takeFree' }, { kind: 'mate' }, { kind: 'pin', square: 'e6' },
-    { kind: 'fork', squares: ['b6', 'e7'] }, { kind: 'mateIn2' }];
+    { kind: 'fork', squares: ['b6', 'e7'] }, { kind: 'mateIn2' }, { kind: 'mate' }];
   LEVELS.forEach(({ intro }, i) => {
     assert.ok(validateFen(intro.fen).ok);
     assert.ok(intro.text.length <= 170, intro.text);
@@ -161,4 +172,15 @@ test('מט בשני מהלכים: פט הוא לא פתרון', () => {
   const result = answer(stalemate, move('g1g6'));
   assert.equal(result.solved, false);
   assert.match(result.text, /תיקו/);
+});
+
+test('חידות מעורבות: המשימה וההסבר אחרי טעות לא מגלים את הנושא', () => {
+  for (const puzzle of LEVELS.at(-1).puzzles) {
+    assert.equal(puzzle.secret, true);
+    assert.match(puzzle.task, /^(השחור משחק\. )?למצוא את המהלך הטוב ביותר\.$/);
+    for (const { from, to, promotion } of new Chess(puzzle.fen).moves({ verbose: true })) {
+      const { solved, text } = answer(puzzle, { from, to, promotion });
+      if (!solved) assert.match(text, /מהלך חזק יותר|היריב יכול לקחת/, `${puzzle.id} ${from}${to}`);
+    }
+  }
 });
