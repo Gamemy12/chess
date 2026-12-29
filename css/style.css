@@ -35,6 +35,41 @@ body {
 }
 
 /* הכותרת כבר מצוירת בתמונה. זו נשארת בשביל קוראי מסך */
+/* על תחתית התמונה ולא בשורה משלו, כדי שהכפתורים לא יזוזו מתחת לאצבע כשהוא מופיע */
+.home-buttons [role=status] {
+  position: absolute;
+  inset: auto 0 calc(100% + 8px);
+  z-index: 1;
+}
+
+#update:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: max-content;
+  margin: 0 auto;
+  padding: 4px 16px 4px 4px;
+  border: 1px solid #e9c768;
+  border-radius: 28px;
+  background: #110908;
+  color: #f3e3c3;
+  font-size: 18px;
+}
+
+#update button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: #e9c768;
+  box-shadow: none;
+  color: #1c0f08;
+  font: inherit;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
 #home h1 {
   position: absolute;
   width: 1px;
@@ -64,6 +99,7 @@ body {
 }
 
 .home-buttons {
+  position: relative;
   display: grid;
   gap: 12px;
   width: min(80%, 340px);

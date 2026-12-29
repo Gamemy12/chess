@@ -2,7 +2,7 @@
 // הדפדפן מריץ את הקובץ הזה ברקע, בנפרד מהדף.
 
 // משתנה עם כל שינוי במשחק. לא כותבים ידנית: npm run version
-const VERSION = 'cfa5c0e284';
+const VERSION = '42422abc69';
 const PREFIX = 'chess-';
 const CACHE = PREFIX + VERSION;
 
@@ -71,7 +71,12 @@ self.addEventListener('install', (event) => {
   })());
 });
 
-// מופעל רק אחרי שכל הדפים עם הגרסה הקודמת נסגרו, ולכן אפשר למחוק אותה.
+// השחקן לחץ על "עדכון": לא מחכים שכל הדפים ייסגרו
+self.addEventListener('message', ({ data }) => {
+  if (data === 'update') self.skipWaiting();
+});
+
+// מופעל אחרי שכל הדפים עם הגרסה הקודמת נסגרו, או אחרי לחיצה על "עדכון". אז מוחקים אותה.
 // PREFIX: לאתרים אחרים באותה כתובת יש שמירה משלהם, ולא נוגעים בה
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
