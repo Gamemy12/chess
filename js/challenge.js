@@ -7,6 +7,25 @@ import { targets } from './teacher.js';
 const captures = (chess, square) => chess.moves({ verbose: true })
   .filter((move) => move.captured && move.to === square);
 
+// המשבצות של הכלים שמרותקים למלך של מי שתורו: בלעדיהם המלך היה בשח
+export function pinned(chess) {
+  if (chess.isCheck()) return [];
+  const color = chess.turn();
+  const rival = color === 'w' ? 'b' : 'w';
+  const king = kingSquare(chess);
+  return chess.board().flat()
+    .filter((piece) => piece?.color === color && piece.type !== 'k')
+    .map(({ square }) => square)
+    .filter((square) => {
+      const without = new Chess(chess.fen());
+      without.remove(square);
+      return without.isAttacked(king, rival);
+    });
+}
+
+const attackedByPawn = (chess, square) => chess.attackers(square, chess.turn() === 'w' ? 'b' : 'w')
+  .some((from) => chess.get(from).type === 'p');
+
 // move: מה ש-chess.js מחזירה על המהלך. next: העמדה שאחריו, בתור של היריב.
 const GOALS = {
   // לקחת את הכלי במשבצת מסוימת
@@ -21,6 +40,11 @@ const GOALS = {
   save: ({ next }) => !targets(next).length,
   check: ({ next }) => next.isCheck() && !targets(next).length,
   mate: ({ next }) => next.isCheckmate(),
+  // לרתק את הכלי במשבצת מסוימת, בלי לאבד כלום
+  pin: ({ next, goal }) => pinned(next).includes(goal.square) && !targets(next).length,
+  // לאיים עם רגלי על כלי מרותק, כשהוא נשאר מרותק
+  attackPinned: ({ next }) => pinned(next).some((square) => attackedByPawn(next, square))
+    && !targets(next).length,
 };
 
 const MISSED = {
@@ -31,6 +55,7 @@ const MISSED = {
   save: 'הכלי עדיין בסכנה.',
   check: 'המהלך הזה לא נותן שח.',
   mate: 'המהלך הזה לא נותן שח, ולכן זה לא מט.',
+  attackPinned: 'אף רגלי לא תוקף את הכלי המרותק.',
 };
 
 // מחזיר { solved, text }: האם המשימה בוצעה, והסבר. המהלך חייב להיות חוקי.
@@ -48,6 +73,10 @@ function whyNot(goal, move, next) {
   const [lost] = targets(next);
   if (lost) {
     return `אחרי המהלך הזה היריב יכול לקחת את ה${PIECE_NAMES[lost.type]} ב-${isolate(lost.square)}.`;
+  }
+  if (goal.kind === 'pin') return `ה${PIECE_NAMES[next.get(goal.square).type]} עדיין לא מרותק, והוא יכול לזוז.`;
+  if (goal.kind === 'attackPinned' && !pinned(next).length) {
+    return 'אחרי המהלך הזה הכלי כבר לא מרותק, והוא יכול לברוח.';
   }
   if (goal.kind === 'takeFree' && move.captured) return 'לקחת רגלי, אבל אפשר לקחת כלי יקר יותר.';
   return MISSED[goal.kind];

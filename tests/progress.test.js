@@ -18,7 +18,7 @@ const solve = (progress, level, count, stars = 3) => {
 
 test('התקדמות: בהתחלה רק הרמה הראשונה פתוחה', () => {
   const progress = createProgress(fakeStorage());
-  assert.deepEqual(LEVELS.map((_, i) => progress.isOpen(i)), [true, false, false]);
+  assert.deepEqual(LEVELS.map((_, i) => progress.isOpen(i)), [true, false, false, false]);
   assert.equal(progress.resumeAt(0), 0);
 });
 
@@ -71,11 +71,11 @@ test('מבחן דילוג: פותח את הרמה הבאה, בלי למחוק א
   assert.equal(progress.canSkip(0), true);
   progress.pass(0);
   const reopened = createProgress(storage);
-  assert.deepEqual(LEVELS.map((_, i) => reopened.isOpen(i)), [true, true, false]);
+  assert.deepEqual(LEVELS.map((_, i) => reopened.isOpen(i)), [true, true, false, false]);
   assert.equal(reopened.isDone(0), false);
   assert.equal(reopened.resumeAt(0), 2);
   assert.equal(reopened.canSkip(0), false);
-  assert.equal(reopened.canSkip(2), false); // אין אחריה רמה לפתוח
+  assert.equal(reopened.canSkip(LEVELS.length - 1), false); // אין אחריה רמה לפתוח
 });
 
 test('מבחן דילוג: תמיד 3 חידות שונות מהרמה', () => {

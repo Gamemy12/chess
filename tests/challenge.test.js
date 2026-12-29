@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateFen } from '../vendor/chess.js';
-import { answer, solutions } from '../js/challenge.js';
+import { Chess, validateFen } from '../vendor/chess.js';
+import { answer, pinned, solutions } from '../js/challenge.js';
 import { LEVELS } from '../js/puzzles.js';
 
 const all = LEVELS.flatMap(({ puzzles }) => puzzles);
@@ -34,10 +34,18 @@ const SOLUTIONS = {
   'mate-smothered': 'g5f7',
   'mate-fools': 'd8h4',
   'mate-scholars': 'h5f7',
+  'pin-bishop': 'f1b5',
+  'pin-rook': 'a1e1',
+  'pin-queen': 'd1b3 d1d5',
+  'pinned-guard-rook': 'e1e5',
+  'pinned-guard-knight': 'f3g5',
+  'attack-pinned-knight': 'd4d5',
+  'attack-pinned-black': 'e7e5',
+  'save-pinned': 'd2d3 f2f3',
 };
 
-test('חידות: 3 רמות, 8 חידות בכל רמה, וכל מזהה מופיע פעם אחת', () => {
-  assert.deepEqual(LEVELS.map(({ puzzles }) => puzzles.length), [8, 8, 8]);
+test('חידות: 4 רמות, 8 חידות בכל רמה, וכל מזהה מופיע פעם אחת', () => {
+  assert.deepEqual(LEVELS.map(({ puzzles }) => puzzles.length), [8, 8, 8, 8]);
   assert.deepEqual(all.map(({ id }) => id).sort(), Object.keys(SOLUTIONS).sort());
 });
 
@@ -67,6 +75,10 @@ test('טעות מקבלת סיבה שמתאימה למהלך', () => {
     ['save-knight', 'h2h3', /לקחת את הפרש ב-.*d4/],
     ['promotion', 'a7a8n', /עדיף מלכה/],
     ['castling', 'e1f1', /הצרחה/],
+    ['pin-bishop', 'f1e2', /הפרש עדיין לא מרותק/],
+    ['pin-queen', 'd1g4', /הצריח עדיין לא מרותק/],
+    ['attack-pinned-black', 'c7c5', /יכול לברוח/],
+    ['attack-pinned-knight', 'h2h3', /אף רגלי/],
   ];
   for (const [id, text, expected] of cases) {
     const result = reply(id, text);
@@ -76,10 +88,22 @@ test('טעות מקבלת סיבה שמתאימה למהלך', () => {
 });
 
 test('הסברים: הדוגמה של כל רמה מדגימה באמת את מה שכתוב', () => {
-  const goals = [{ kind: 'capture', square: 'a6' }, { kind: 'takeFree' }, { kind: 'mate' }];
+  const goals = [{ kind: 'capture', square: 'a6' }, { kind: 'takeFree' }, { kind: 'mate' }, { kind: 'pin', square: 'e6' }];
   LEVELS.forEach(({ intro }, i) => {
     assert.ok(validateFen(intro.fen).ok);
     assert.ok(intro.text.length <= 170, intro.text);
     assert.equal(answer({ fen: intro.fen, goal: goals[i] }, intro.move).solved, true);
   });
+});
+
+test('ריתוק: רק כלי שמסתיר את המלך מתוקף נחשב מרותק', () => {
+  const at = (fen) => pinned(new Chess(fen));
+  assert.deepEqual(at('4k3/8/2n5/1B6/8/8/8/6K1 b - - 0 1'), ['c6']);
+  assert.deepEqual(at('4k3/3p4/2n5/1B6/8/8/8/6K1 b - - 0 1'), []); // שני כלים בדרך
+  assert.deepEqual(at('4k3/8/2n5/1N6/8/8/8/6K1 b - - 0 1'), []); // פרש לא מרתק
+  // בחידות הריתוק שום כלי לא מרותק לפני המהלך, ובחידות השומר והתקיפה כבר יש כלי מרותק
+  const rival = (fen) => fen.replace(/ [wb] /, (turn) => (turn === ' w ' ? ' b ' : ' w '));
+  for (const { id, fen } of LEVELS[3].puzzles) {
+    assert.equal(at(id === 'save-pinned' ? fen : rival(fen)).length > 0, !id.startsWith('pin-'), id);
+  }
 });
