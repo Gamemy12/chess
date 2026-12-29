@@ -326,11 +326,15 @@ const progress = createProgress(storage);
 const journey = connectJourney(document.getElementById('journey'), progress, {
   onLevel: (level) => {
     journey.close();
-    openLevel(level);
+    puzzles.openLevel(level);
+  },
+  onExam: (level) => {
+    journey.close();
+    puzzles.openExam(level);
   },
   onExit: () => { homeScreen.hidden = false; },
 });
-const openLevel = connectPuzzles(document.getElementById('puzzle'), promotionDialog, {
+const puzzles = connectPuzzles(document.getElementById('puzzle'), promotionDialog, {
   progress,
   showMoves: () => settings.showMoves,
   playSound: (name) => { if (!muted) play(name); },

@@ -2,39 +2,46 @@
 import { MAX_STARS } from './progress.js';
 import { COMING_SOON, LEVELS } from './puzzles.js';
 
-// onLevel: נקראת עם מספר הרמה שבחרו. מחזיר { open(message), close }.
-export function connectJourney(screen, progress, { onLevel, onExit }) {
+// onLevel, onExam: נקראות עם מספר הרמה שבחרו. מחזיר { open(message), close }.
+export function connectJourney(screen, progress, { onLevel, onExam, onExit }) {
   const list = screen.querySelector('.levels');
   const news = screen.querySelector('.news');
 
   function row({ name, topic }, index) {
     const item = document.createElement('li');
     const button = document.createElement('button');
+    const { state, label } = stateOf(index);
     button.type = 'button';
-    const available = index < LEVELS.length;
-    const open = available && progress.isOpen(index);
-    const done = available && progress.isDone(index);
-    button.disabled = !open;
-    button.dataset.state = done ? 'done' : open ? 'open' : 'locked';
-    const text = (className, content) => {
-      const span = document.createElement('span');
-      span.className = className;
-      span.textContent = content;
-      return span;
-    };
-    const solved = available ? progress.solved(index) : 0;
+    button.disabled = state === 'locked';
+    button.dataset.state = state;
     button.append(
-      text('level-name', `${index + 1}. ${name}`),
-      text('level-state', !available ? 'בקרוב' : done ? '✓ הושלם' : !open ? '🔒 נעול' : solved ? 'להמשיך' : 'להתחיל'),
-      text('topic', topic),
+      span('level-name', `${index + 1}. ${name}`),
+      span('level-state', label),
+      span('topic', topic),
     );
-    if (open) {
-      const total = LEVELS[index].puzzles.length;
-      button.append(text('count', `${solved} מתוך ${total} חידות · ★ ${progress.stars(index)} מתוך ${total * MAX_STARS}`));
-      button.addEventListener('click', () => onLevel(index));
-    }
     item.append(button);
+    if (button.disabled) return item;
+
+    const total = LEVELS[index].puzzles.length;
+    button.append(span('count', `${progress.solved(index)} מתוך ${total} חידות · ★ ${progress.stars(index)} מתוך ${total * MAX_STARS}`));
+    button.addEventListener('click', () => onLevel(index));
+    if (progress.canSkip(index)) {
+      const skip = document.createElement('button');
+      skip.type = 'button';
+      skip.className = 'skip';
+      skip.textContent = `קל לך? מבחן של 3 חידות פותח את רמת ${LEVELS[index + 1].name}`;
+      skip.addEventListener('click', () => onExam(index));
+      item.append(skip);
+    }
     return item;
+  }
+
+  function stateOf(index) {
+    if (index >= LEVELS.length) return { state: 'locked', label: 'בקרוב' };
+    if (progress.isDone(index)) return { state: 'done', label: '✓ הושלם' };
+    if (!progress.isOpen(index)) return { state: 'locked', label: '🔒 נעול' };
+    if (progress.isPassed(index)) return { state: 'passed', label: '✓ עברת במבחן' };
+    return { state: 'open', label: progress.solved(index) ? 'להמשיך' : 'להתחיל' };
   }
 
   screen.querySelector('.back').addEventListener('click', () => {
@@ -55,4 +62,11 @@ export function connectJourney(screen, progress, { onLevel, onExit }) {
       screen.hidden = true;
     },
   };
+}
+
+function span(className, content) {
+  const element = document.createElement('span');
+  element.className = className;
+  element.textContent = content;
+  return element;
 }

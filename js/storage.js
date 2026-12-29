@@ -64,15 +64,19 @@ export function createStorage(store = deviceStore()) {
       return Object.fromEntries(entries.filter(([, value]) => typeof value === 'boolean'));
     },
 
-    // הכוכבים במסע האתגרים: { מזהה חידה: 1 עד 3 }. נשמרים בנפרד מהמשחק
-    saveProgress(stars) {
-      return save(JOURNEY_KEY, { stars });
+    // מסע האתגרים, בנפרד מהמשחק. stars: { מזהה חידה: 1 עד 3 }. passed: רמות שדילגו עליהן במבחן
+    saveProgress({ stars, passed }) {
+      return save(JOURNEY_KEY, { stars, passed });
     },
 
-    // תמיד מחזיר אובייקט. ערכים לא תקינים לא נטענים
+    // תמיד מחזיר { stars, passed }. ערכים לא תקינים לא נטענים
     loadProgress() {
-      const entries = Object.entries(load(JOURNEY_KEY)?.stars ?? {});
-      return Object.fromEntries(entries.filter(([, count]) => [1, 2, 3].includes(count)));
+      const { stars, passed } = load(JOURNEY_KEY) ?? {};
+      const entries = Object.entries(stars ?? {}).filter(([, count]) => [1, 2, 3].includes(count));
+      return {
+        stars: Object.fromEntries(entries),
+        passed: Array.isArray(passed) ? passed.filter((id) => typeof id === 'string') : [],
+      };
     },
   };
 }

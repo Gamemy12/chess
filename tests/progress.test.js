@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProgress } from '../js/progress.js';
+import { createProgress, examPuzzles } from '../js/progress.js';
 import { LEVELS } from '../js/puzzles.js';
 
 // שמירה מדומה. device הוא מה שכתוב בטלפון
-function fakeStorage(stars = {}) {
+function fakeStorage(stars = {}, passed = []) {
   const storage = {
-    device: stars,
-    loadProgress: () => ({ ...storage.device }),
-    saveProgress: (next) => { storage.device = { ...next }; return true; },
+    device: { stars, passed },
+    loadProgress: () => structuredClone(storage.device),
+    saveProgress: (next) => { storage.device = structuredClone(next); return true; },
   };
   return storage;
 }
@@ -61,5 +61,27 @@ test('התקדמות: שתי לשוניות לא מוחקות זו לזו', () =
   second.record(LEVELS[0].puzzles[1], 2);
   second.record(LEVELS[0].puzzles[0], 1);
   first.record(LEVELS[0].puzzles[1], 1);
-  assert.deepEqual(storage.device, { rook: 3, bishop: 2 });
+  assert.deepEqual(storage.device.stars, { rook: 3, bishop: 2 });
+});
+
+test('מבחן דילוג: פותח את הרמה הבאה, בלי למחוק או לסיים את הרמה', () => {
+  const storage = fakeStorage();
+  const progress = createProgress(storage);
+  solve(progress, 0, 2);
+  assert.equal(progress.canSkip(0), true);
+  progress.pass(0);
+  const reopened = createProgress(storage);
+  assert.deepEqual(LEVELS.map((_, i) => reopened.isOpen(i)), [true, true, false]);
+  assert.equal(reopened.isDone(0), false);
+  assert.equal(reopened.resumeAt(0), 2);
+  assert.equal(reopened.canSkip(0), false);
+  assert.equal(reopened.canSkip(2), false); // אין אחריה רמה לפתוח
+});
+
+test('מבחן דילוג: תמיד 3 חידות שונות מהרמה', () => {
+  for (const random of [() => 0, () => 0.999, Math.random]) {
+    const chosen = examPuzzles(1, random);
+    assert.equal(new Set(chosen).size, 3);
+    assert.ok(chosen.every((puzzle) => LEVELS[1].puzzles.includes(puzzle)));
+  }
 });

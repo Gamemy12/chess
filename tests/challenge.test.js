@@ -74,3 +74,12 @@ test('טעות מקבלת סיבה שמתאימה למהלך', () => {
     assert.match(result.text, expected);
   }
 });
+
+test('הסברים: הדוגמה של כל רמה מדגימה באמת את מה שכתוב', () => {
+  const goals = [{ kind: 'capture', square: 'a6' }, { kind: 'takeFree' }, { kind: 'mate' }];
+  LEVELS.forEach(({ intro }, i) => {
+    assert.ok(validateFen(intro.fen).ok);
+    assert.ok(intro.text.length <= 170, intro.text);
+    assert.equal(answer({ fen: intro.fen, goal: goals[i] }, intro.move).solved, true);
+  });
+});

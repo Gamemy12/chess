@@ -377,7 +377,7 @@ main:has(.lesson:not([hidden])) {
 }
 
 .levels .count,
-.levels [data-state='done'] .level-state {
+.levels :is([data-state='done'], [data-state='passed']) .level-state {
   color: #e9c768;
 }
 
@@ -396,6 +396,18 @@ main:has(.lesson:not([hidden])) {
 
 .levels [data-state='locked'] {
   color: #b5a596;
+}
+
+.levels .skip {
+  display: block;
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: #e9c768;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .levels button:focus-visible {
