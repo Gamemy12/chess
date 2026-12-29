@@ -422,4 +422,4 @@ if (saved) {
   resumeButton.hidden = false;
 }
 
-saveForOffline();
+saveForOffline(document.getElementById('update'));
