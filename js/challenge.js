@@ -26,6 +26,19 @@ export function pinned(chess) {
 const attackedByPawn = (chess, square) => chess.attackers(square, chess.turn() === 'w' ? 'b' : 'w')
   .some((from) => chess.get(from).type === 'p');
 
+// מה מהמשבצות squares הכלי שזז תוקף עכשיו
+const attackedFrom = (next, from, squares) => squares.filter((square) => (
+  next.attackers(square, next.get(from).color).includes(from)));
+
+// האם אחרי כל תשובה של היריב אפשר לקחת משהו ברווח של כלי, ולא רק של רגלי
+export function winsPiece(next) {
+  return next.moves().every((reply) => {
+    const later = new Chess(next.fen());
+    later.move(reply);
+    return targets(later).some(({ gain }) => gain >= 2);
+  });
+}
+
 // move: מה ש-chess.js מחזירה על המהלך. next: העמדה שאחריו, בתור של היריב.
 const GOALS = {
   // לקחת את הכלי במשבצת מסוימת
@@ -45,6 +58,9 @@ const GOALS = {
   // לאיים עם רגלי על כלי מרותק, כשהוא נשאר מרותק
   attackPinned: ({ next }) => pinned(next).some((square) => attackedByPawn(next, square))
     && !targets(next).length,
+  // הכלי שזז תוקף את כל המשבצות squares, והיריב לא יכול להציל את כולן
+  fork: ({ move, next, goal }) => !targets(next).length
+    && attackedFrom(next, move.to, goal.squares).length === goal.squares.length && winsPiece(next),
 };
 
 const MISSED = {
@@ -75,6 +91,12 @@ function whyNot(goal, move, next) {
     return `אחרי המהלך הזה היריב יכול לקחת את ה${PIECE_NAMES[lost.type]} ב-${isolate(lost.square)}.`;
   }
   if (goal.kind === 'pin') return `ה${PIECE_NAMES[next.get(goal.square).type]} עדיין לא מרותק, והוא יכול לזוז.`;
+  if (goal.kind === 'fork') {
+    const [only] = attackedFrom(next, move.to, goal.squares);
+    if (!only) return 'הכלי שהזזת לא תוקף שני כלים בבת אחת.';
+    if (next.isCheck()) return 'זה שח, אבל היריב יכול לצאת ממנו בלי להפסיד כלי.';
+    return `המהלך תוקף את ה${PIECE_NAMES[next.get(only).type]}, אבל היריב יכול להציל אותו.`;
+  }
   if (goal.kind === 'attackPinned' && !pinned(next).length) {
     return 'אחרי המהלך הזה הכלי כבר לא מרותק, והוא יכול לברוח.';
   }
