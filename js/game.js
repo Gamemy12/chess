@@ -39,9 +39,19 @@ export class Game {
     return this.#played.length;
   }
 
+  // כמה כלים יש על הלוח, של שני הצדדים יחד
+  get pieceCount() {
+    return this.#chess.board().flat().filter(Boolean).length;
+  }
+
   // כל המהלכים כטקסט, בפורמט המקובל PGN. מספיק כדי לשחזר את המשחק, כולל חזרות.
   get pgn() {
     return this.#chess.pgn();
+  }
+
+  // העמדה הנוכחית כטקסט, בלי המהלכים שהובילו אליה
+  get fen() {
+    return this.#chess.fen();
   }
 
   // { type, color } או undefined אם המשבצת ריקה

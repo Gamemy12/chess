@@ -9,7 +9,8 @@ import { soundFor } from './sound.js';
 import { tap } from './tap.js';
 
 const SHOW_WRONG = 1500; // כמה זמן המהלך השגוי נשאר על הלוח, כדי לראות מה קרה
-const TITLES = { hint: 'רמז:', wrong: 'לא הפעם.', solved: 'כל הכבוד!' };
+const REPLY_DELAY = 1000; // כמה זמן היריב מחכה לפני שהוא עונה
+const TITLES = { hint: 'רמז:', wrong: 'לא הפעם.', step: 'נכון!', solved: 'כל הכבוד!' };
 
 // progress: ההתקדמות, נשמרת כאן אחרי כל פתרון.
 // showMoves: פונקציה שמחזירה אם לסמן מהלכים. playSound: מנגנת צליל, אם לא מושתק.
@@ -35,7 +36,7 @@ export function connectPuzzles(screen, promotionDialog, { progress, showMoves, p
   const failed = () => mode === 'exam' && attempt?.message?.kind === 'wrong';
 
   const drawBoard = createBoard(find('.board'), async (square) => {
-    if (!attempt || attempt.solved || failed()) return;
+    if (!attempt || attempt.solved || attempt.replying || failed()) return;
     takeBack(); // לא חייבים לחכות: נגיעה מחזירה את הכלי מיד
     const result = tap(attempt.game, selected, square);
     let piece;
@@ -56,6 +57,14 @@ export function connectPuzzles(screen, promotionDialog, { progress, showMoves, p
         takeBack();
         render();
       }, SHOW_WRONG);
+    }
+    if (attempt.replying) {
+      timer = setTimeout(() => {
+        const pieces = game.pieceCount;
+        attempt.reply();
+        playSound(soundFor(game.status(), game.pieceCount < pieces));
+        render();
+      }, REPLY_DELAY);
     }
     render();
     if (!nextButton.hidden) nextButton.focus({ preventScroll: true });
@@ -98,7 +107,7 @@ export function connectPuzzles(screen, promotionDialog, { progress, showMoves, p
     show({
       title: `${exam ? 'מבחן' : LEVELS[level].name}: ${number + 1} מתוך ${puzzles.length}`,
       task,
-      rating: { wrong: 'mistake', solved: 'good' }[message?.kind],
+      rating: { wrong: 'mistake', step: 'good', solved: 'good' }[message?.kind],
       heading: message && TITLES[message.kind],
       text: message?.text,
       stars: solved && !exam ? attempt.stars : 0,

@@ -251,7 +251,9 @@ export const sentence = (fact) => SENTENCES[fact.kind](fact);
 const isCastling = (chess, { from, to }) => chess.get(from).type === 'k'
   && Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) === 2;
 
-function describe(chess, move) {
+// המהלך במילים. position: משחק של chess.js, או טקסט FEN
+export function describe(position, move) {
+  const chess = typeof position === 'string' ? new Chess(position) : position;
   if (isCastling(chess, move)) return `הצרחה, המלך ל-${isolate(move.to)}`;
   return `${the(chess.get(move.from).type)} מ-${isolate(move.from)} ל-${isolate(move.to)}`;
 }

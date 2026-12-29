@@ -1,33 +1,34 @@
 // ניסיון לפתור חידה אחת: מה קרה עד עכשיו, מה לומר לשחקן, וכמה כוכבים. בלי מסך.
-import { answer, solutions } from './challenge.js';
+import { answer, bestReply, solutions } from './challenge.js';
 import { Game } from './game.js';
+import { describe } from './teacher.js';
 
 export class Attempt {
-  #puzzle;
+  #step; // החידה, או החלק השני שלה במט בשני מהלכים
+  #finish; // הרמז לחלק השני, אם יש
   #mistakes = 0;
-  #hints = 0; // 1: רמז במילים. 2: גם המהלך על הלוח
+  #hints = 0; // כמה רמזים בכל החידה
+  #level = 0; // בחלק הנוכחי. 1: רמז במילים. 2: גם המהלך על הלוח
 
   wrong = false; // האם על הלוח עומד עכשיו מהלך שגוי, לפני שהכלי חוזר
+  replying = false; // האם עכשיו היריב צריך לענות
   solved = false;
-  message = null; // { kind: 'hint' | 'wrong' | 'solved', text }
+  message = null; // { kind: 'hint' | 'wrong' | 'step' | 'solved', text }
+  shownMove = null; // המהלך שמסומן על הלוח
 
   constructor(puzzle) {
-    this.#puzzle = puzzle;
+    this.#step = puzzle;
+    this.#finish = puzzle.finish;
     this.game = new Game(puzzle.fen);
-  }
-
-  // המהלך שמסומן על הלוח, או null
-  get shownMove() {
-    return this.#hints === 2 && !this.solved ? solutions(this.#puzzle)[0] : null;
   }
 
   // האם כבר ביקשו רמז במילים
   get hinted() {
-    return this.#hints > 0;
+    return this.#level > 0;
   }
 
   get canHint() {
-    return !this.solved && this.#hints < 2;
+    return !this.solved && !this.replying && this.#level < 2;
   }
 
   // 3 בניסיון ראשון בלי רמז, 2 אחרי טעות אחת או רמז אחד, אחרת 1
@@ -37,12 +38,34 @@ export class Attempt {
 
   // המהלך חייב להיות חוקי. אם הוא שגוי הוא נשאר על הלוח עד takeBack
   play({ from, to, promotion }) {
-    const { solved, text } = answer(this.#puzzle, { from, to, promotion });
+    const { solved, text } = answer(this.#step, { from, to, promotion });
     this.game.move(from, to, promotion);
-    this.solved = solved;
     this.wrong = !solved;
-    if (!solved) this.#mistakes += 1;
-    this.message = { kind: solved ? 'solved' : 'wrong', text };
+    if (!solved) {
+      this.#mistakes += 1;
+      this.message = { kind: 'wrong', text };
+      return;
+    }
+    this.shownMove = null;
+    if (this.#step.goal.kind === 'mateIn2') {
+      this.replying = true;
+      this.message = { kind: 'step', text: 'עכשיו היריב עונה...' };
+    } else {
+      this.solved = true;
+      this.message = { kind: 'solved', text };
+    }
+  }
+
+  // היריב עונה על המהלך הראשון, ונשאר לתת מט
+  reply() {
+    if (!this.replying) return;
+    const before = this.game.fen;
+    const move = bestReply(before);
+    this.game.move(move.from, move.to, move.promotion);
+    this.replying = false;
+    this.#level = 0;
+    this.#step = { ...this.#step, fen: this.game.fen, goal: { kind: 'mate' }, hint: this.#finish };
+    this.message = { kind: 'step', text: `היריב שיחק: ${describe(before, move)}. עכשיו לתת מט.` };
   }
 
   // מחזיר את הכלי למקום. ההסבר נשאר, כדי שיהיה זמן לקרוא
@@ -56,9 +79,11 @@ export class Attempt {
     if (!this.canHint) return;
     this.takeBack();
     this.#hints += 1;
+    this.#level += 1;
+    if (this.#level === 2) [this.shownMove] = solutions(this.#step);
     this.message = {
       kind: 'hint',
-      text: this.#hints === 1 ? this.#puzzle.hint : 'המהלך מסומן בכחול על הלוח. עכשיו תורך לבצע אותו.',
+      text: this.#level === 1 ? this.#step.hint : 'המהלך מסומן בכחול על הלוח. עכשיו תורך לבצע אותו.',
     };
   }
 }

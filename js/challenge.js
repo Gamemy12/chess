@@ -2,7 +2,7 @@
 import { Chess } from '../vendor/chess.js';
 import { PIECE_NAMES } from './board.js';
 import { isolate } from './messages.js';
-import { targets } from './teacher.js';
+import { describe, targets } from './teacher.js';
 
 const captures = (chess, square) => chess.moves({ verbose: true })
   .filter((move) => move.captured && move.to === square);
@@ -39,6 +39,28 @@ export function winsPiece(next) {
   });
 }
 
+const afterMove = (chess, move) => {
+  const next = new Chess(chess.fen());
+  next.move(move);
+  return next;
+};
+
+// כמה דרכים יש למי שתורו לתת מט במהלך אחד
+const countMates = (chess) => chess.moves().filter((san) => san.endsWith('#')).length;
+
+// תשובה של היריב שאין אחריה מט, או undefined אם יש מט אחרי כולן
+const escapeFrom = (next) => next.moves({ verbose: true })
+  .find((reply) => !countMates(afterMove(next, reply)));
+
+// התשובה הקשה ביותר של היריב: זו שמשאירה הכי מעט דרכים לתת מט
+export function bestReply(fen) {
+  const chess = new Chess(fen);
+  return chess.moves({ verbose: true })
+    .map(({ from, to, promotion }) => ({ from, to, promotion }))
+    .map((move) => ({ move, mates: countMates(afterMove(chess, move)) }))
+    .reduce((best, item) => (item.mates < best.mates ? item : best)).move;
+}
+
 // move: מה ש-chess.js מחזירה על המהלך. next: העמדה שאחריו, בתור של היריב.
 const GOALS = {
   // לקחת את הכלי במשבצת מסוימת
@@ -53,6 +75,8 @@ const GOALS = {
   save: ({ next }) => !targets(next).length,
   check: ({ next }) => next.isCheck() && !targets(next).length,
   mate: ({ next }) => next.isCheckmate(),
+  // המהלך הראשון במט בשני מהלכים: אחרי כל תשובה של היריב יש מט
+  mateIn2: ({ next }) => next.moves().length > 0 && !escapeFrom(next),
   // לרתק את הכלי במשבצת מסוימת, בלי לאבד כלום
   pin: ({ next, goal }) => pinned(next).includes(goal.square) && !targets(next).length,
   // לאיים עם רגלי על כלי מרותק, כשהוא נשאר מרותק
@@ -85,6 +109,11 @@ export function answer(puzzle, { from, to, promotion }) {
 
 function whyNot(goal, move, next) {
   if (goal.kind === 'mate' && next.isCheck()) return whyNotMate(next);
+  if (goal.kind === 'mateIn2') {
+    const escape = escapeFrom(next);
+    if (!escape) return 'ליריב לא נשאר מהלך חוקי, ולכן זה תיקו ולא ניצחון.';
+    return `היריב יכול לענות: ${describe(next, escape)}. אחרי זה אין מט במהלך הבא.`;
+  }
   if (goal.kind === 'promote' && move.promotion) return 'כאן עדיף מלכה, הכלי החזק ביותר.';
   const [lost] = targets(next);
   if (lost) {

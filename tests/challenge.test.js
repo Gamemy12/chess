@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess, validateFen } from '../vendor/chess.js';
-import { answer, pinned, solutions, winsPiece } from '../js/challenge.js';
+import { answer, bestReply, pinned, solutions, winsPiece } from '../js/challenge.js';
 import { LEVELS } from '../js/puzzles.js';
 import { targets } from '../js/teacher.js';
 
@@ -51,10 +51,11 @@ const SOLUTIONS = {
   'check-fork-knight': 'f5e7',
   'check-fork-queen': 'd1a4',
   'check-fork-rook': 'e8e1',
+  'mate2-sacrifice': 'e2e8',
 };
 
-test('חידות: 5 רמות, 8 חידות בכל רמה, וכל מזהה מופיע פעם אחת', () => {
-  assert.deepEqual(LEVELS.map(({ puzzles }) => puzzles.length), [8, 8, 8, 8, 8]);
+test('חידות: 6 רמות, 8 חידות בכל רמה, וכל מזהה מופיע פעם אחת', () => {
+  assert.deepEqual(LEVELS.map(({ puzzles }) => puzzles.length), [8, 8, 8, 8, 8, 1]);
   assert.deepEqual(all.map(({ id }) => id).sort(), Object.keys(SOLUTIONS).sort());
 });
 
@@ -84,6 +85,7 @@ test('טעות מקבלת סיבה שמתאימה למהלך', () => {
     ['save-knight', 'h2h3', /לקחת את הפרש ב-.*d4/],
     ['promotion', 'a7a8n', /עדיף מלכה/],
     ['castling', 'e1f1', /הצרחה/],
+    ['mate2-sacrifice', 'e2e7', /היריב יכול לענות: .* אחרי זה אין מט/],
     ['pin-bishop', 'f1e2', /הפרש עדיין לא מרותק/],
     ['pin-queen', 'd1g4', /הצריח עדיין לא מרותק/],
     ['attack-pinned-black', 'c7c5', /יכול לברוח/],
@@ -101,7 +103,7 @@ test('טעות מקבלת סיבה שמתאימה למהלך', () => {
 
 test('הסברים: הדוגמה של כל רמה מדגימה באמת את מה שכתוב', () => {
   const goals = [{ kind: 'capture', square: 'a6' }, { kind: 'takeFree' }, { kind: 'mate' }, { kind: 'pin', square: 'e6' },
-    { kind: 'fork', squares: ['b6', 'e7'] }];
+    { kind: 'fork', squares: ['b6', 'e7'] }, { kind: 'mateIn2' }];
   LEVELS.forEach(({ intro }, i) => {
     assert.ok(validateFen(intro.fen).ok);
     assert.ok(intro.text.length <= 170, intro.text);
@@ -131,4 +133,25 @@ test('מזלג: מהלך אחר שבאמת מרוויח כלי לא נפסל כ�
       if (!targets(next).length && winsPiece(next)) assert.ok(right.includes(from + to), `${puzzle.id} ${from}${to}`);
     }
   }
+});
+
+test('מט בשני מהלכים: אין מט כבר במהלך הראשון, ויש רמז לשני החלקים', () => {
+  for (const { fen, goal, finish, id } of all) {
+    assert.equal(goal.kind === 'mateIn2', Boolean(finish), id);
+    if (goal.kind === 'mateIn2') assert.ok(!new Chess(fen).moves().some((san) => san.endsWith('#')), id);
+  }
+});
+
+test('מט בשני מהלכים: היריב בוחר תשובה שמשאירה הכי מעט דרכים לתת מט', () => {
+  // אחרי Kd8 או Ke8 או Kf8 יש מט, ותמיד חוזרת אותה תשובה
+  const fen = '8/1R2k3/R7/8/8/8/6PP/6K1 b - - 0 1';
+  assert.deepEqual(bestReply(fen), bestReply(fen));
+  assert.equal(bestReply(fen).from, 'e7');
+});
+
+test('מט בשני מהלכים: פט הוא לא פתרון', () => {
+  const stalemate = { fen: '7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', goal: { kind: 'mateIn2' } };
+  const result = answer(stalemate, move('g1g6'));
+  assert.equal(result.solved, false);
+  assert.match(result.text, /תיקו/);
 });
