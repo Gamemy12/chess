@@ -1,6 +1,6 @@
 // מסך המסלול: רשימת הרמות, מה כבר נפתר ומאיפה ממשיכים.
 import { MAX_STARS } from './progress.js';
-import { COMING_SOON, LEVELS } from './puzzles.js';
+import { LEVELS } from './puzzles.js';
 
 // onLevel, onExam: נקראות עם מספר הרמה שבחרו. מחזיר { open(message), close }.
 export function connectJourney(screen, progress, { onLevel, onExam, onExit }) {
@@ -37,7 +37,6 @@ export function connectJourney(screen, progress, { onLevel, onExam, onExit }) {
   }
 
   function stateOf(index) {
-    if (index >= LEVELS.length) return { state: 'locked', label: 'בקרוב' };
     if (progress.isDone(index)) return { state: 'done', label: '✓ הושלם' };
     if (!progress.isOpen(index)) return { state: 'locked', label: '🔒 נעול' };
     if (progress.isPassed(index)) return { state: 'passed', label: '✓ עברת במבחן' };
@@ -52,7 +51,7 @@ export function connectJourney(screen, progress, { onLevel, onExam, onExit }) {
   return {
     // message: מה חדש, למשל שנפתחה רמה. אפשר בלי
     open(message = '') {
-      list.replaceChildren(...[...LEVELS, ...COMING_SOON].map(row));
+      list.replaceChildren(...LEVELS.map(row));
       news.textContent = message;
       news.hidden = !message;
       screen.hidden = false;

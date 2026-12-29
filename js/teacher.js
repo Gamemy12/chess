@@ -40,7 +40,10 @@ function after(chess, move) {
 // משתמש רק במהלכים חוקיים, ולכן כלי מרותק לא נספר כמגן.
 function gainAt(chess, square) {
   let best = 0;
-  for (const move of chess.moves({ verbose: true })) {
+  // רק המהלכים של הכלים שתוקפים את המשבצת: רשימת כל המהלכים איטית בטלפון
+  const moves = chess.attackers(square, chess.turn())
+    .flatMap((from) => chess.moves({ square: from, verbose: true }));
+  for (const move of moves) {
     if (move.to !== square || !move.captured) continue;
     const promoted = move.promotion ? VALUES[move.promotion] - 1 : 0;
     chess.move(move);
@@ -251,7 +254,9 @@ export const sentence = (fact) => SENTENCES[fact.kind](fact);
 const isCastling = (chess, { from, to }) => chess.get(from).type === 'k'
   && Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) === 2;
 
-function describe(chess, move) {
+// המהלך במילים. position: משחק של chess.js, או טקסט FEN
+export function describe(position, move) {
+  const chess = typeof position === 'string' ? new Chess(position) : position;
   if (isCastling(chess, move)) return `הצרחה, המלך ל-${isolate(move.to)}`;
   return `${the(chess.get(move.from).type)} מ-${isolate(move.from)} ל-${isolate(move.to)}`;
 }

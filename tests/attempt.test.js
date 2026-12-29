@@ -55,3 +55,48 @@ test('ניסיון: רמז באמצע טעות קודם מחזיר את הכלי
   assert.equal(attempt.game.pieceAt('d1').type, 'r');
   assert.equal(attempt.stars, 1);
 });
+
+const TWO = LEVELS.flatMap(({ puzzles }) => puzzles).find(({ id }) => id === 'mate2-sacrifice');
+
+test('שני מהלכים: היריב עונה, ואז נשאר לתת מט', () => {
+  const attempt = new Attempt(TWO);
+  attempt.reply(); // עוד אין על מה לענות
+  attempt.play({ from: 'e2', to: 'e8' });
+  assert.deepEqual([attempt.replying, attempt.solved, attempt.canHint], [true, false, false]);
+  attempt.reply();
+  assert.equal(attempt.replying, false);
+  assert.deepEqual(attempt.game.lastMove, { from: 'd8', to: 'e8' });
+  assert.match(attempt.message.text, /היריב שיחק: הצריח מ-.*d8.* עכשיו לתת מט/);
+  attempt.play({ from: 'e1', to: 'e8' });
+  assert.equal(attempt.solved, true);
+  assert.equal(attempt.stars, 3);
+  assert.equal(attempt.message.text, TWO.why);
+});
+
+test('שני מהלכים: טעות במהלך השני מחזירה רק אותו, והרמזים מתחילים מחדש', () => {
+  const attempt = new Attempt(TWO);
+  attempt.hint();
+  attempt.play({ from: 'e2', to: 'e8' });
+  attempt.reply();
+  assert.equal(attempt.hinted, false);
+  attempt.play({ from: 'h2', to: 'h3' });
+  attempt.takeBack();
+  assert.equal(attempt.game.pieceAt('e8').color, 'b');
+  attempt.hint();
+  assert.equal(attempt.message.text, TWO.finish);
+  attempt.hint();
+  assert.deepEqual([attempt.shownMove.from, attempt.shownMove.to], ['e1', 'e8']);
+  attempt.play({ from: 'e1', to: 'e8' });
+  assert.equal(attempt.stars, 1);
+});
+
+test('רמז שמסמן הכתרה לכלי שאינו מלכה אומר גם במה לבחור', () => {
+  const puzzle = LEVELS.flatMap(({ puzzles }) => puzzles).find(({ id }) => id === 'best-promotion');
+  const attempt = new Attempt(puzzle);
+  attempt.hint();
+  attempt.hint();
+  assert.match(attempt.message.text, /בוחרים פרש/);
+  assert.ok(attempt.message.text.length <= 100);
+  attempt.play({ from: 'e7', to: 'e8', promotion: 'n' });
+  assert.equal(attempt.solved, true);
+});
